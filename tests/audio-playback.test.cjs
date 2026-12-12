@@ -11,6 +11,7 @@ const html = process.env.NOOAURIA_TEST_REF
   : fs.readFileSync(path.join(root, 'app/src/main/assets/web/index.html'), 'utf8');
 const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
 const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
+const pitchedProductionVoices = ['playProductionVoice', 'playPhaseweaveThread'];
 
 function habitat({ scoreOnly = false, trackAutomation = false } = {}) {
   const contexts = [], intervals = new Map(), elements = new Map(), groups = new Map(), errors = [];
@@ -128,7 +129,7 @@ function habitat({ scoreOnly = false, trackAutomation = false } = {}) {
     this.scoreEvents = [];
   `, sandbox);
   if (scoreOnly) vm.runInContext(`
-    for (const name of ['playKick','playSnare','playHiHat','playGhostSnare','playBass','playMysticalSub','playSynthLead','playSurgeSpark','playProductionVoice','playCyberSample','playSoundSlab','playExursivePercussion','playLensVoice']) {
+    for (const name of ['playKick','playSnare','playHiHat','playGhostSnare','playBass','playMysticalSub','playSynthLead','playSurgeSpark',...${JSON.stringify(pitchedProductionVoices)},'playCyberSample','playSoundSlab','playExursivePercussion','playLensVoice']) {
       const record = (...args) => scoreEvents.push({ instrument:name, section:generatedTrack?.section, step:stepIndex, time:args[0], args:args.slice(1) });
       eval(name + ' = record');
     }
@@ -210,7 +211,7 @@ test('every biodynamic develops for 42 audio seconds without a short arrangement
     assert.equal(chapters.size, 6);
     const signatures = [];
     for (let start = 0; start + 32 < h.inspect().step; start += 32) {
-      const phrase = h.scoreEvents.filter(e => ['playSynthLead','playProductionVoice','playCyberSample','playSoundSlab','playExursivePercussion','playLensVoice'].includes(e.instrument) && e.step >= start && e.step < start + 32)
+      const phrase = h.scoreEvents.filter(e => ['playSynthLead',...pitchedProductionVoices,'playCyberSample','playSoundSlab','playExursivePercussion','playLensVoice'].includes(e.instrument) && e.step >= start && e.step < start + 32)
         .map(e => [e.step - start, ...e.args]);
       signatures.push(JSON.stringify(phrase));
     }
@@ -539,7 +540,7 @@ test('production grooves have distinct kick patterns and a composer emergence ha
     h.click('amplifier',mode); await settle();
     for (let i=0;i<15;i++) h.advance(15 / h.arrangement().bpm);
     signatures.add(JSON.stringify(h.scoreEvents.filter(e => e.instrument === 'playKick').map(e => e.step)));
-    assert.ok(h.scoreEvents.some(e => e.instrument === 'playProductionVoice'), mode + ' must have pitched production voices');
+    assert.ok(h.scoreEvents.some(e => pitchedProductionVoices.includes(e.instrument)), mode + ' must have pitched production voices');
   }
   assert.ok(signatures.size >= 8, 'Genres need rhythmically distinct foundations');
   for (const input of h.groups.get('[data-track-mode]')) input.checked = ['VELVET_CIRCUIT','PRISM_BREAKS','AXIOM_BLOOM'].includes(input.dataset.trackMode);
@@ -558,6 +559,50 @@ test('FM production voices retain centered bass, stereo layers and bounded voice
   assert.ok(ctx.nodes.some(n => n.pan.value < -.2));
   assert.ok(ctx.nodes.some(n => n.pan.value > .2));
   assert.ok(h.inspect().voiceCount <= 22);
+  h.element('awaken').click(); await settle();
+  assert.equal(h.inspect().voiceCount, 0);
+  assert.equal(h.intervals.size, 0);
+  assert.equal(h.errors.length, 0);
+});
+
+test('Phaseweave crosses centered sub-bass and soft stereo strands, even in the shortest Chaosflux emergence', async () => {
+  const h = habitat({ scoreOnly:true });
+  h.click('amplifier', 'PHASEWEAVE'); await settle();
+  const sixteenth = 15 / h.arrangement().bpm;
+  for (let i = 0; i < 35; i++) h.advance(sixteenth);
+  const threads = layer => h.scoreEvents.filter(e => e.instrument === 'playPhaseweaveThread' && e.args[2] === layer);
+  const sub = threads('sub');
+  const bright = threads('bright');
+  assert.deepEqual(Array.from(sub, e => e.step), [0, 7, 14, 21, 28, 35]);
+  assert.deepEqual(Array.from(bright, e => e.step), [1, 6, 11, 16, 21, 26, 31]);
+  assert.ok(sub.every(e => e.args[0] < 80 && e.args[4] === 0));
+  assert.ok(bright.every(e => e.args[0] > 200));
+  assert.ok(bright.some(e => e.args[4] > .5) && bright.some(e => e.args[4] < -.5));
+  assert.ok(bright[0].time < sub[0].time + sub[0].args[1]);
+  assert.ok(h.scoreEvents.every(e => ['playPhaseweaveThread', 'playKick'].includes(e.instrument)));
+
+  for (const input of h.groups.get('[data-track-mode]')) input.checked = input.dataset.trackMode === 'PHASEWEAVE';
+  h.element('track-interval').value = '.5';
+  h.scoreEvents.length = 0;
+  h.element('generate-track').click(); await settle();
+  for (let tick = 0; tick < 38; tick++) h.advance(sixteenth / 4);
+  for (const section of [0, 1]) {
+    assert.ok(threads('sub').some(e => e.section === section && e.step === 0));
+    assert.ok(threads('bright').some(e => e.section === section && e.step === 1));
+  }
+  assert.equal(h.errors.length, 0);
+});
+
+test('Phaseweave bends and filters its tones and releases all voices on rest', async () => {
+  const h = habitat({ trackAutomation:true });
+  h.click('amplifier', 'PHASEWEAVE'); await settle();
+  for (let tick = 0; tick < 28; tick++) h.advance(15 / h.arrangement().bpm);
+  const { nodes } = h.inspect().context;
+  const detuneCurves = nodes.map(n => n.detune.automation.map(point => point.value).join(','));
+  assert.ok(detuneCurves.includes('140,-18,0'));
+  assert.ok(detuneCurves.includes('-170,28,0'));
+  assert.ok(nodes.some(n => n.type === 'lowpass' && n.frequency.automation.map(point => point.value).join(',') === '135,340,115'));
+  assert.ok(nodes.some(n => n.pan.automation.map(point => point.value).join(',') === '-0.64,0.64'));
   h.element('awaken').click(); await settle();
   assert.equal(h.inspect().voiceCount, 0);
   assert.equal(h.intervals.size, 0);
