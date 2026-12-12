@@ -664,7 +664,7 @@
         ]
       },
       AETHERFLUX:        { harmony:[0,-5,3,7,5,0], motif:[0,7,4,9,2,11,5,8,3,10,6,1], stride:8, register:.75 },
-      METAMORPHIC_PULSE: { harmony:[0,1,-2,6,3,7], motif:[0,1,5,2,8,3,10,4,7,6,11,9], stride:2, register:1.5 },
+      METAMORPHIC_PULSE: { harmony:[0,5,-2,7,3,0], motif:[7,2,12,5,14,9,7,17,12,4,14,9], stride:2, register:1.5 },
       VIRIDION:          { harmony:[0,5,7,2,9,0], motif:[0,2,4,7,5,9,7,11,9,6,4,2], stride:4, register:1.5 },
       HYPERASTRA:        { harmony:[0,7,3,-2,5,0], motif:[0,7,2,9,4,11,5,10,3,8,1,6], stride:4, register:2 },
       NOETIC_HYPERFLUX:  { harmony:[0,3,6,-2,7,1], motif:[0,2,6,1,7,3,9,4,11,5,8,10], stride:2, register:1.5 }
@@ -878,7 +878,7 @@
       DIVERGENCE_ENGINE: { groove:'wonky', label:'Wonky / glitch-hop', tone:'fm', swing:0.19, density:0.8 },
       PHASEWEAVE: { label:'Mystical spacepunk' },
       AETHERFLUX: { groove:'ambient', label:'Ambient / illbient', tone:'warm', swing:0.1, density:0.3 },
-      METAMORPHIC_PULSE: { groove:'acid', label:'Acid / psy-breaks', tone:'fm', swing:0.04, density:0.8 },
+      METAMORPHIC_PULSE: { label:'Liquid crystal synthesis' },
       VIRIDION: { groove:'broken', label:'Broken beat / organic house', tone:'warm', swing:0.14, density:0.5 },
       HYPERASTRA: { groove:'dubstep', label:'Deep dubstep', tone:'glass', swing:0.06, density:0.4 },
       PRISM_BREAKS: { groove:'braindance', label:'Braindance / drill edits', tone:'fm', swing:0.13, density:0.75 },
@@ -889,7 +889,7 @@
     productionStyles.RTADAOLUAN = { ...productionStyles.HYPERFOCUS_LENS };
 
     function playProductionVoice(time, hz, duration, tone = 'pluck', level = .1, pan = 0) {
-      const liquid = state.spectrumMode === 'LIQUID' && tone !== 'sub' && tone !== 'acid' && tone !== 'burst' && tone !== 'drive';
+      const liquid = state.spectrumMode === 'LIQUID' && tone !== 'sub' && tone !== 'burst' && tone !== 'drive';
       if (liquid) duration *= 1.4;
       const wait = Math.max(0, time - audioCtx.currentTime);
       const voice = reserveVoice(wait + duration + .05, time);
@@ -915,16 +915,16 @@
       if (warm) colorGain.connect(filter);
       else colorGain.connect(carrier.frequency);
       filter.type = cyber ? 'bandpass' : 'lowpass';
-      filter.frequency.setValueAtTime(tone === 'drive' ? 1800 : cyber ? Math.min(7000, hz * 5) : bass ? 550 : tone === 'acid' ? 2800 : warm ? 2200 : 6800, time);
+      filter.frequency.setValueAtTime(tone === 'drive' ? 1800 : cyber ? Math.min(7000, hz * 5) : bass ? 550 : warm ? 2200 : 6800, time);
       filter.frequency.exponentialRampToValueAtTime(tone === 'drive' ? 330 : cyber ? Math.max(300, hz * 1.2) : bass ? 140 : warm ? 650 : 1200, time + duration);
-      filter.Q.value = cyber ? 4.5 : bass ? .7 : tone === 'acid' ? 5 : 1.1;
+      filter.Q.value = cyber ? 4.5 : bass ? .7 : 1.1;
       envelope.gain.setValueAtTime(.0001, time);
       envelope.gain.linearRampToValueAtTime(level, time + (liquid ? .014 : warm ? .018 : .004));
       envelope.gain.exponentialRampToValueAtTime(.0001, time + duration);
       stereo.pan.value = bass ? 0 : pan;
       if (liquid) stereo.pan.linearRampToValueAtTime(Math.max(-.8, Math.min(.8, pan + Math.sin(time * .7) * .3)), time + duration);
       carrier.connect(filter); filter.connect(envelope); envelope.connect(stereo); stereo.connect(productionBus);
-      if (['NOETIC_SURGE','POLYATTENTION','HYPERFOCUS_LENS','RTADAOLUAN'].includes(state.amplifierMode) && !bass && tone !== 'acid') stereo.connect(crystalEcho);
+      if (['NOETIC_SURGE','POLYATTENTION','HYPERFOCUS_LENS','RTADAOLUAN','METAMORPHIC_PULSE'].includes(state.amplifierMode) && !bass) stereo.connect(crystalEcho);
       carrier.start(time); color.start(time);
       carrier.stop(time + duration + .01); color.stop(time + duration + .01);
     }
@@ -1194,6 +1194,81 @@
       }
     }
 
+    function playMetamorphicLiquidTone(time, hz, duration, level, pan) {
+      const voice = reserveVoice(Math.max(0, time - audioCtx.currentTime) + duration + .04, time);
+      if (!voice) return;
+      const crest = time + duration * .43;
+      const end = time + duration;
+      const carrier = audioCtx.createOscillator();
+      const modulator = audioCtx.createOscillator();
+      const depth = audioCtx.createGain();
+      const filter = audioCtx.createBiquadFilter();
+      const envelope = audioCtx.createGain();
+      const stereo = audioCtx.createStereoPanner();
+      trackVoice(voice, [carrier, modulator], [depth, filter, envelope, stereo]);
+
+      // Keep a recognizable pitch inside the swell as the sidebands and filter open and close.
+      carrier.type = modulator.type = 'sine';
+      for (const [oscillator, ratio] of [[carrier, 1], [modulator, 2]]) {
+        oscillator.frequency.setValueAtTime(hz * ratio * .88, time);
+        oscillator.frequency.exponentialRampToValueAtTime(hz * ratio * 1.045, crest);
+        oscillator.frequency.exponentialRampToValueAtTime(hz * ratio, end);
+      }
+      depth.gain.setValueAtTime(hz * .12, time);
+      depth.gain.linearRampToValueAtTime(hz * .84, crest);
+      depth.gain.linearRampToValueAtTime(hz * .08, end);
+      filter.type = 'lowpass';
+      filter.Q.value = 1.6;
+      filter.frequency.setValueAtTime(hz * 1.8, time);
+      filter.frequency.exponentialRampToValueAtTime(hz * 5.2, crest);
+      filter.frequency.exponentialRampToValueAtTime(hz * 1.45, end);
+      envelope.gain.setValueAtTime(0, time);
+      envelope.gain.linearRampToValueAtTime(level, time + duration * .29);
+      envelope.gain.linearRampToValueAtTime(level * .63, time + duration * .66);
+      envelope.gain.linearRampToValueAtTime(0, end);
+      stereo.pan.setValueAtTime(pan, time);
+      stereo.pan.linearRampToValueAtTime(pan * -.7, end);
+
+      modulator.connect(depth); depth.connect(carrier.frequency); carrier.connect(filter);
+      filter.connect(envelope); envelope.connect(stereo); stereo.connect(productionBus);
+      carrier.start(time); modulator.start(time);
+      carrier.stop(end); modulator.stop(end);
+    }
+
+    const metamorphicChimeSteps = [[1,4,6], [1,4,6], [1,4,6,7], [1,6], [1,4,6,7], [1,4,6]];
+    const metamorphicChimeSwing = .11;
+
+    function playMetamorphicPulse(now, sixteenth, seed, fade) {
+      const { chapter, cycle, score, transpose } = currentArrangement;
+      const root = 73.416 * transpose;
+      const liquidTick = stepIndex % 7;
+      const crystalTick = stepIndex % 8;
+      const open = chapter === 3;
+      // The seven-tick current and the eight-tick chimes meet in different places each bar.
+      if (liquidTick === 0 || (!open && liquidTick === 4)) {
+        const low = liquidTick === 0;
+        const wave = Math.floor(stepIndex / 7) + cycle;
+        const hz = root * (low ? 1 : [2, 3, 2.25, 3][wave % 4]);
+        const pan = low ? 0 : Math.sin(wave * 1.6) * .46;
+        playMetamorphicLiquidTone(now, hz, sixteenth * (open ? 12 : low ? 8 : 6),
+          (low ? .42 : .24) * fade, pan);
+      }
+
+      if (metamorphicChimeSteps[chapter].includes(crystalTick)) {
+        const cell = Math.floor(stepIndex / 8);
+        const index = cell * 3 + crystalTick + chapter * 2 + cycle + seed;
+        const note = degree => root * 4 * Math.pow(2, score.motif[degree % score.motif.length] / 12);
+        const pan = Math.sin((cell + 1) * 1.4 + crystalTick) * .7;
+        const time = now + sixteenth * (crystalTick % 2 ? metamorphicChimeSwing : 0);
+        const shimmer = [.79, .91, 1, .67, 1.08, .73][chapter] * fade;
+        playProductionVoice(time, note(index), sixteenth * (open ? 5 : 3.4), 'glass', .46 * shimmer, pan);
+        if (crystalTick === 6) {
+          playProductionVoice(time + sixteenth * .48, note(index + 2) * .75, sixteenth * 3,
+            'glass', .25 * shimmer, -pan);
+        }
+      }
+    }
+
     function playProducedHyperdynamic(step, now, elapsed = arrangementTime(), seed = 0) {
       const mode = state.amplifierMode;
       const style = productionStyles[mode];
@@ -1201,6 +1276,10 @@
       const fade = generatedTrack ? Math.min(1, (emergenceDuration() - elapsed) / .04) : 1;
       if (mode === 'PHASEWEAVE') {
         playPhaseweave(step, now, sixteenth, seed, fade);
+        return;
+      }
+      if (mode === 'METAMORPHIC_PULSE') {
+        playMetamorphicPulse(now, sixteenth, seed, fade);
         return;
       }
       const bar = Math.floor(stepIndex / 16);
@@ -1233,7 +1312,6 @@
         micro: { kick:[0,4,8,12], snare:[12], bass:[3,6,11], hats:[2,5,6,10,13,14], lead:[1,6,11] },
         wonky: { kick:[0,7,10], snare:[4,13], bass:[1,7,11,15], hats:[1,3,6,9,11,14], lead:[0,3,7,10,14] },
         ambient: { kick:[0], snare:[], bass:[0], hats:[6,14], lead:[0,9] },
-        acid: { kick:[0,4,8,12], snare:[4,12], bass:[1,2,3,5,7,9,10,11,13,15], hats:[2,6,10,14], lead:[0,5,10] },
         broken: { kick:[0,3,9,14], snare:[4,11], bass:[2,6,10,13], hats:[2,5,7,10,13,15], lead:[0,3,8,11,14] },
         dubstep: { kick:[0,10], snare:[8], bass:[1,6,11], hats:[2,5,6,10,13,14], lead:[0,7,12] },
         braindance: { kick:[0,5,8,11], snare:[4,12], bass:[1,4,7,10,15], hats:[0,2,3,5,7,8,10,11,13,15], lead:[0,3,5,8,11,14] },
@@ -1266,7 +1344,7 @@
       const root = 65.406 * Math.pow(2, score.harmony[Math.floor(elapsed / (mode === 'EXURSIVE_FLOW' ? 14 : 7)) % 6] / 12);
       const note = degree => root * Math.pow(2, (semitones[((degree % 5) + 5) % 5] + Math.floor(degree / 5) * 12) / 12);
       const bassSteps = groove.bass;
-      if (mode !== 'EXURSIVE_FLOW' && !breakdown && bassSteps.includes(step)) playProductionVoice(time, root * (step === 14 && bar % 2 ? 1.5 : 1), sixteenth * (style.groove === 'acid' ? .72 : style.groove === 'ambient' ? 7 : 1.45), style.groove === 'acid' ? 'acid' : 'sub', (style.groove === 'surge' ? .11 : .2) * drive * fade);
+      if (mode !== 'EXURSIVE_FLOW' && !breakdown && bassSteps.includes(step)) playProductionVoice(time, root * (step === 14 && bar % 2 ? 1.5 : 1), sixteenth * (style.groove === 'ambient' ? 7 : 1.45), 'sub', (style.groove === 'surge' ? .11 : .2) * drive * fade);
       const motif = [0,2,4,1,3,2,0,4];
       const slot = Math.floor(step / 2);
       if (mode !== 'EXURSIVE_FLOW' && groove.lead.includes(step) && chance(slot) < style.density + .15 && (!outro || step % 4 === 0)) {
@@ -1951,7 +2029,7 @@
     function applyAudioParameters() {
         if (!audioCtx || audioCtx.state === 'closed') return;
         cognitiveOutput.gain.value = generatedTrack || !state.isPlaying ? 0 : 1;
-      const atmosphereLevel = ['EXURSIVE_FLOW','HYPERFOCUS_LENS','RTADAOLUAN','PHASEWEAVE'].includes(state.amplifierMode) ? .2 : 1;
+      const atmosphereLevel = ['EXURSIVE_FLOW','HYPERFOCUS_LENS','RTADAOLUAN','PHASEWEAVE','METAMORPHIC_PULSE'].includes(state.amplifierMode) ? .2 : 1;
         if (filterNode) {
           filterNode.frequency.value = 200 + (state.filterCutoff * 18000);
           filterNode.Q.value = Math.min(12, 0.5 + (state.resonance || 0) * 14);
@@ -2042,7 +2120,7 @@
       DIVERGENCE_ENGINE: { title:'Ecosystems & Hyperecosystems', description:'Nested musical ecologies bifurcate, overlap and create higher-order habitats of sound.', genre:'BIOCYBER_TRANCE', bpm:142, geometry:'QUANTUM_PARTICLES', divergence:.98, multiplicity:.76, coherence:.36, exursion:.86 },
       PHASEWEAVE: { title:'Phaseweave', description:'A bending sub-bass and rising harmonies weave a cloak of cosmic dark matter and bright matter. Open ninths give way to a luminous major resolution.', genre:'POLYRHYTHMIC_TECHNO', bpm:132, geometry:'AURORA_WAVES', divergence:.5, multiplicity:.72, coherence:.7, exursion:.52 },
       AETHERFLUX: { title:'Aetherflux', description:'Slow spectral immensity is punctuated by rare high-information events.', genre:'COSMIC_AMBIENT', bpm:92, geometry:'AURORA_WAVES', divergence:.62, multiplicity:.3, coherence:.6, exursion:.72 },
-      METAMORPHIC_PULSE: { title:'Metamorphic Pulse', description:'Meter, timbre and topology continuously transform one another.', genre:'MUTANT_PSYTRANCE', bpm:146, geometry:'COSMIC_TUNNEL', divergence:.78, multiplicity:.7, coherence:.42, exursion:.88 },
+      METAMORPHIC_PULSE: { title:'Metamorphic Pulse', description:'Liquid tones swell and bend beneath interlocking chimes as crystal facets form, flow, and dissolve.', genre:'LIQUID_CRYSTAL', bpm:146, geometry:'COSMIC_TUNNEL', primaryColor:'#70E5DB', secondaryColor:'#A794FF', accentColor:'#DDFBF2', divergence:.78, multiplicity:.7, coherence:.42, exursion:.88 },
       VIRIDION: { title:'Viridion', description:'Harmonic growth branches like a luminous biological morphogenesis.', genre:'ORGANIC_HOUSE', bpm:118, geometry:'SACRED_MANDALA', divergence:.46, multiplicity:.68, coherence:.78, exursion:.58 },
       HYPERASTRA: { title:'Hyperastra', description:'Nested musical timescales create an ecology of perceived immensity.', genre:'ASTRAL_DOWNTEMPO', bpm:100, geometry:'COSMIC_TUNNEL', divergence:.7, multiplicity:.84, coherence:.52, exursion:.8 },
       NOETIC_HYPERFLUX: { title:'Noetic Hyperflux', description:'A phase-changing ecology where minor organisms become organizing forces.', genre:'DRUM_AND_BASS', bpm:174, geometry:'COSMIC_TUNNEL', divergence:.72, multiplicity:.68, coherence:.56, exursion:.78 }
@@ -2502,6 +2580,87 @@
       ctx.restore();
     }
 
+    function drawMetamorphicCrystals(energy) {
+      const sectors = width < 640 ? 14 : 18;
+      const layers = 6;
+      const extentX = Math.min(width * .49, height * .68);
+      const extentY = Math.min(height * .48, width * .72);
+      const time = timeAcc;
+      const elapsed = state.isPlaying ? emergenceTime() : 0;
+      const tick = elapsed * state.bpm / 15;
+      const chapter = Math.floor(elapsed / 7) % metamorphicChimeSteps.length;
+      const sinceChime = Math.min(...metamorphicChimeSteps[chapter].map(step => {
+        const onset = step + (step % 2 ? metamorphicChimeSwing : 0);
+        return (tick - onset + 8) % 8;
+      }));
+      const chime = state.isPlaying ? Math.exp(-4 * sinceChime) : 0;
+      const liquid = state.isPlaying ? Math.sin(tick * Math.PI * 2 / 7) : 0;
+      const center = { x: Math.sin(time * .43) * extentX * .1, y: extentY * (-.19 + Math.cos(time * .38) * .08) };
+      const colors = [state.primaryColor, state.secondaryColor, state.accentColor];
+      const rings = [];
+      ctx.shadowBlur = 0;
+
+      // Adjacent facets share vertices so the lattice bends without opening gaps.
+      for (let ring = 0; ring < layers; ring++) {
+        const depth = (ring + 1) / layers;
+        const points = [];
+        for (let sector = 0; sector < sectors; sector++) {
+          const angle = (sector + (ring % 2) * .5) * Math.PI * 2 / sectors;
+          const fold = Math.sin(angle * 3 - time * .9 + depth * .8);
+          const swell = Math.cos(angle * 2 + time * .56 - depth * .6);
+          const radius = depth * (.78 + .13 * fold + .09 * swell + energy * .12);
+          const twist = angle + (1 - depth) * .24 + Math.sin(time * .62 + depth * 1.35 + angle * 2) * .13;
+          points.push({
+            x: center.x + extentX * radius * Math.cos(twist) + extentX * .07 * depth * depth * Math.sin(time * .65 + depth * 1.3 + angle),
+            y: center.y + extentY * radius * Math.sin(twist) + extentY * .055 * depth * depth * Math.cos(time * .72 + angle * 2 + depth * .85) + extentY * .024 * depth * liquid
+          });
+        }
+        rings.push(points);
+      }
+
+      const drawFacet = (a, b, c, color, light, edge) => {
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.closePath();
+        ctx.globalAlpha = .035 + light * .2 + energy * .04;
+        ctx.fillStyle = color; ctx.fill();
+        if (edge) {
+          ctx.globalAlpha = .06 + light * .22 + chime * .15;
+          ctx.strokeStyle = color; ctx.lineWidth = .8; ctx.stroke();
+        }
+      };
+
+      for (let ring = 0; ring < layers; ring++) {
+        const outer = rings[ring];
+        const inner = rings[ring - 1];
+        for (let sector = 0; sector < sectors; sector++) {
+          const next = (sector + 1) % sectors;
+          const light = .5 + .5 * Math.sin(time * 1.35 - ring * .85 + sector * .74);
+          const color = colors[(ring + Math.floor(sector / 2)) % colors.length];
+          const edge = (ring + sector) % 3 === 0;
+          if (!inner) drawFacet(center, outer[sector], outer[next], color, light, edge);
+          else if (ring % 2) {
+            drawFacet(inner[sector], outer[sector], inner[next], color, light, edge);
+            drawFacet(inner[next], outer[sector], outer[next], colors[(ring + sector + 1) % colors.length], 1 - light, !edge);
+          } else {
+            drawFacet(inner[sector], outer[sector], outer[next], color, light, edge);
+            drawFacet(inner[sector], outer[next], inner[next], colors[(ring + sector + 1) % colors.length], 1 - light, !edge);
+          }
+        }
+      }
+
+      for (let glint = 0; glint < 8; glint++) {
+        const { x, y } = rings[1 + glint % 4][Math.floor(glint * sectors / 8)];
+        const light = Math.pow(.5 + .5 * Math.sin(time * 2.1 + glint * 1.71), 3);
+        const reach = 1.5 + light * 3 + chime * 4;
+        ctx.globalAlpha = .1 + light * .42 + chime * .28;
+        ctx.strokeStyle = glint % 2 ? state.accentColor : state.secondaryColor;
+        ctx.lineWidth = .9;
+        ctx.beginPath();
+        ctx.moveTo(x - reach, y); ctx.lineTo(x + reach, y);
+        ctx.moveTo(x, y - reach); ctx.lineTo(x, y + reach);
+        ctx.stroke();
+      }
+    }
+
     function drawEvolutionaryShader(mode, cx, cy, energy) {
       ctx.save();
       ctx.translate(cx, cy);
@@ -2609,17 +2768,7 @@
         }
         ctx.globalAlpha = 1;
       } else if (mode === 'METAMORPHIC_PULSE') {
-        const sides = 5 + Math.floor((Math.sin(timeAcc * .35) + 1) * 3.5);
-        for (let shell = 1; shell <= 10; shell++) {
-          ctx.beginPath();
-          for (let p = 0; p <= sides; p++) {
-            const a = p * Math.PI * 2 / sides + timeAcc * (shell % 2 ? .15 : -.1);
-            const r = shell * 22 * (1 + Math.sin(timeAcc * 1.4 + p + shell) * .12 + energy * .16);
-            p ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-          }
-          ctx.strokeStyle = shell % 2 ? state.primaryColor : state.accentColor; ctx.globalAlpha = .18 + shell * .055; ctx.stroke();
-        }
-        ctx.globalAlpha = 1;
+        drawMetamorphicCrystals(energy);
       } else if (mode === 'VIRIDION') {
         for (let stem = 0; stem < 16; stem++) {
           const a = stem * Math.PI * 2 / 16 + timeAcc * .04;

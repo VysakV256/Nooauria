@@ -11,7 +11,7 @@ const html = process.env.NOOAURIA_TEST_REF
   : fs.readFileSync(path.join(root, 'app/src/main/assets/web/index.html'), 'utf8');
 const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
 const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
-const pitchedProductionVoices = ['playProductionVoice', 'playPhaseweaveThread'];
+const pitchedProductionVoices = ['playProductionVoice', 'playPhaseweaveThread', 'playMetamorphicLiquidTone'];
 
 function habitat({ scoreOnly = false, trackAutomation = false } = {}) {
   const contexts = [], intervals = new Map(), elements = new Map(), groups = new Map(), errors = [];
@@ -617,6 +617,31 @@ test('Phaseweave bends and filters its tones and releases all voices on rest', a
   h.element('awaken').click(); await settle();
   assert.equal(h.inspect().voiceCount, 0);
   assert.equal(h.intervals.size, 0);
+  assert.equal(h.errors.length, 0);
+});
+
+test('Metamorphic Pulse interlocks gliding tones and chimes in direct play and Chaosflux', async () => {
+  const h = habitat({ scoreOnly:true });
+  h.click('amplifier', 'METAMORPHIC_PULSE'); await settle();
+  const sixteenth = 15 / h.arrangement().bpm;
+  for (let i = 0; i < 15; i++) h.advance(sixteenth);
+  const liquids = () => h.scoreEvents.filter(e => e.instrument === 'playMetamorphicLiquidTone');
+  const chimes = () => h.scoreEvents.filter(e => e.instrument === 'playProductionVoice' && e.args[2] === 'glass');
+  assert.deepEqual(Array.from(liquids(), e => e.step), [0, 4, 7, 11, 14]);
+  assert.deepEqual(Array.from(new Set(chimes().map(e => e.step))), [1, 4, 6, 9, 12, 14]);
+  assert.ok(liquids()[0].time + liquids()[0].args[1] > chimes()[0].time);
+  assert.ok(chimes().some(e => e.args[4] < -.45) && chimes().some(e => e.args[4] > .45));
+  assert.equal(h.scoreEvents.length, liquids().length + chimes().length);
+
+  for (const input of h.groups.get('[data-track-mode]')) input.checked = input.dataset.trackMode === 'METAMORPHIC_PULSE';
+  h.element('track-interval').value = '.5';
+  h.scoreEvents.length = 0;
+  h.element('generate-track').click(); await settle();
+  for (let tick = 0; tick < 42; tick++) h.advance(sixteenth / 4);
+  for (const section of [0, 1]) {
+    assert.ok(liquids().some(e => e.section === section && e.step === 0));
+    assert.ok(chimes().some(e => e.section === section && e.step === 1));
+  }
   assert.equal(h.errors.length, 0);
 });
 
