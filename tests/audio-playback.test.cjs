@@ -574,12 +574,23 @@ test('Phaseweave crosses centered sub-bass and soft stereo strands, even in the 
   const sub = threads('sub');
   const bright = threads('bright');
   assert.deepEqual(Array.from(sub, e => e.step), [0, 7, 14, 21, 28, 35]);
-  assert.deepEqual(Array.from(bright, e => e.step), [1, 6, 11, 16, 21, 26, 31]);
+  assert.deepEqual(Array.from(new Set(bright.map(e => e.step))), [1, 6, 11, 16, 21, 26, 31]);
   assert.ok(sub.every(e => e.args[0] < 80 && e.args[4] === 0));
   assert.ok(bright.every(e => e.args[0] > 200));
   assert.ok(bright.some(e => e.args[4] > .5) && bright.some(e => e.args[4] < -.5));
   assert.ok(bright[0].time < sub[0].time + sub[0].args[1]);
   assert.ok(h.scoreEvents.every(e => ['playPhaseweaveThread', 'playKick'].includes(e.instrument)));
+
+  for (let tick = 36; tick < Math.floor(42 / sixteenth); tick++) h.advance(sixteenth);
+  const degreesBetween = (root, start, end) => new Set(threads('bright')
+    .filter(e => e.time >= start && e.time < end)
+    .map(e => Math.round(12 * Math.log2(e.args[0] / (root * 4)))));
+  assert.deepEqual(degreesBetween(55, 0, .49), new Set([7, 14]), 'Open with a fifth and ninth');
+  const ascent = degreesBetween(55 * Math.pow(2, 5 / 12), 28.3, 34.8);
+  assert.ok(ascent.has(16) && ascent.has(18), 'D major third and Lydian raised fourth');
+  assert.ok(degreesBetween(55, 35.3, 39.9).has(16), 'Resolve in A major');
+  const returnTones = degreesBetween(55, 40.3, 42);
+  assert.ok(returnTones.size > 0 && [...returnTones].every(degree => [12, 14, 19].includes(degree)));
 
   for (const input of h.groups.get('[data-track-mode]')) input.checked = input.dataset.trackMode === 'PHASEWEAVE';
   h.element('track-interval').value = '.5';

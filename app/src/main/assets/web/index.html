@@ -651,7 +651,18 @@
       EXURSIVE_FLOW:     { harmony:[0,5,3,8,7,2], motif:[0,2,5,3,7,4,9,6,11,8,10,5], stride:3, register:1 },
       HYPERFOCUS_LENS:   { harmony:[0,0,5,2,7,0], motif:[0,2,0,4,0,5,2,0,7,4,2,0], stride:4, register:1 },
       DIVERGENCE_ENGINE: { harmony:[0,1,5,-2,8,3], motif:[0,3,7,1,5,9,2,6,11,4,8,10], stride:3, register:1.25 },
-      PHASEWEAVE:        { harmony:[0,3,-2,-5,5,0], motif:[0,7,12,1,10,3,15,7,13,5,12,3], stride:5, register:1 },
+      PHASEWEAVE: {
+        harmony:[0,3,-2,-5,5,0],
+        // Lead and answering notes above each low pedal, measured in semitones.
+        voicings:[
+          [[7,14],[14,19],[12,7],[15,19],[19,14],[14,7]],       // Am(add9)
+          [[11,14],[14,19],[16,12],[19,23],[12,16],[14,11]],    // Cmaj9
+          [[9,14],[14,19],[16,21],[19,14],[21,16],[14,19]],     // G6/9
+          [[7,14],[14,19],[15,22],[10,15],[12,19],[19,14]],     // Em9
+          [[16,21],[14,19],[18,21],[19,21],[21,16],[14,21]],    // D6/9 with a Lydian passing tone
+          [[16,19],[14,21],[19,16],[21,14],[12,19],[14,19]]     // A6/9
+        ]
+      },
       AETHERFLUX:        { harmony:[0,-5,3,7,5,0], motif:[0,7,4,9,2,11,5,8,3,10,6,1], stride:8, register:.75 },
       METAMORPHIC_PULSE: { harmony:[0,1,-2,6,3,7], motif:[0,1,5,2,8,3,10,4,7,6,11,9], stride:2, register:1.5 },
       VIRIDION:          { harmony:[0,5,7,2,9,0], motif:[0,2,4,7,5,9,7,11,9,6,4,2], stride:4, register:1.5 },
@@ -1151,7 +1162,7 @@
     }
 
     function playPhaseweave(step, now, sixteenth, seed, fade) {
-      const { chapter, cycle, score, transpose } = currentArrangement;
+      const { chapter, cycle, position, score, transpose } = currentArrangement;
       const root = 55 * transpose;
       const subLevel = [.92, 1, .93, .66, 1, .76][chapter];
       const lightLevel = [.72, .84, 1, .72, 1.13, .58][chapter];
@@ -1164,20 +1175,20 @@
         productionBus.gain.linearRampToValueAtTime(.84, now + sixteenth * 1.3);
       }
       if (stepIndex % 7 === 0) {
-        const index = Math.floor(stepIndex / 7) + cycle;
-        const degree = [0, 0, 3, 0, 2, 0, 5][index % 7];
-        playPhaseweaveThread(now, root * Math.pow(2, degree / 12), sixteenth * 9,
-          'sub', .51 * subLevel * fade, 0);
+        playPhaseweaveThread(now, root, sixteenth * 9, 'sub', .51 * subLevel * fade, 0);
       }
       if (stepIndex % 5 === 1) {
         const index = Math.floor(stepIndex / 5) + chapter * 2 + cycle * 3;
-        const degree = score.motif[(index + seed) % score.motif.length];
-        const hz = root * 4 * Math.pow(2, degree / 12);
+        const phrase = score.voicings[chapter];
+        const [lead, answer] = phrase[(index + seed) % phrase.length];
+        // A, E, and B carry the major ending back into the minor opening.
+        const leadDegree = position >= 40 ? [12, 19, 14][index % 3] : lead;
         const pan = index % 2 === 0 ? -.64 : .64;
         const time = now + sixteenth * .17;
-        playPhaseweaveThread(time, hz, sixteenth * 9.5, 'bright', .32 * lightLevel * fade, pan);
-        if (chapter === 2 || chapter === 4) {
-          playPhaseweaveThread(time + sixteenth * 2.25, hz * 1.5, sixteenth * 7,
+        playPhaseweaveThread(time, root * 4 * Math.pow(2, leadDegree / 12), sixteenth * 9.5,
+          'bright', .32 * lightLevel * fade, pan);
+        if (stepIndex === 1 || chapter === 2 || chapter === 4 || (chapter === 5 && position < 40)) {
+          playPhaseweaveThread(time + sixteenth * 1.5, root * 4 * Math.pow(2, answer / 12), sixteenth * 7,
             'bright', .12 * lightLevel * fade, -pan);
         }
       }
@@ -2029,7 +2040,7 @@
       EXURSIVE_FLOW: { title:'Exursive Flow', description:'An unwavering electronic pulse drives overlapping distorted synth walls. Slow-building harmonic pressure, static backbeats and escalating stereo bursts gather into a dense, hypnotic surge.', genre:'EXURSIVE_TECHNO', bpm:128, geometry:'COSMIC_TUNNEL', divergence:.82, multiplicity:.58, coherence:.43, exursion:.98 },
       HYPERFOCUS_LENS: { title:'Hyperfocus Lens', description:'Hopeful dawn-like point tones, closely interwoven pulse patterns and three forceful Atlantean crystal voices interleave above the quiet Exursive tone. The trinary layer uses Noetic Surge’s high-register spectral sparks and glass chimes, with quick stereo twinkles and resonant tails. Gentle phase tension resolves into alignment, exploring a musical hypothesis about resonance and attention.', genre:'RESONANCE_LENS', bpm:156, geometry:'SACRED_MANDALA', primaryColor:'#48C8FF', secondaryColor:'#67F0E8', accentColor:'#DCF7FF', divergence:.28, multiplicity:.34, coherence:.96, exursion:.25 },
       DIVERGENCE_ENGINE: { title:'Ecosystems & Hyperecosystems', description:'Nested musical ecologies bifurcate, overlap and create higher-order habitats of sound.', genre:'BIOCYBER_TRANCE', bpm:142, geometry:'QUANTUM_PARTICLES', divergence:.98, multiplicity:.76, coherence:.36, exursion:.86 },
-      PHASEWEAVE: { title:'Phaseweave', description:'A deep, bending sub-bass and soft, drifting harmonies weave a cloak of cosmic dark matter and bright matter.', genre:'POLYRHYTHMIC_TECHNO', bpm:132, geometry:'AURORA_WAVES', divergence:.5, multiplicity:.72, coherence:.7, exursion:.52 },
+      PHASEWEAVE: { title:'Phaseweave', description:'A bending sub-bass and rising harmonies weave a cloak of cosmic dark matter and bright matter. Open ninths give way to a luminous major resolution.', genre:'POLYRHYTHMIC_TECHNO', bpm:132, geometry:'AURORA_WAVES', divergence:.5, multiplicity:.72, coherence:.7, exursion:.52 },
       AETHERFLUX: { title:'Aetherflux', description:'Slow spectral immensity is punctuated by rare high-information events.', genre:'COSMIC_AMBIENT', bpm:92, geometry:'AURORA_WAVES', divergence:.62, multiplicity:.3, coherence:.6, exursion:.72 },
       METAMORPHIC_PULSE: { title:'Metamorphic Pulse', description:'Meter, timbre and topology continuously transform one another.', genre:'MUTANT_PSYTRANCE', bpm:146, geometry:'COSMIC_TUNNEL', divergence:.78, multiplicity:.7, coherence:.42, exursion:.88 },
       VIRIDION: { title:'Viridion', description:'Harmonic growth branches like a luminous biological morphogenesis.', genre:'ORGANIC_HOUSE', bpm:118, geometry:'SACRED_MANDALA', divergence:.46, multiplicity:.68, coherence:.78, exursion:.58 },
