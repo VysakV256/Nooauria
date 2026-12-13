@@ -11,7 +11,7 @@ const html = process.env.NOOAURIA_TEST_REF
   : fs.readFileSync(path.join(root, 'app/src/main/assets/web/index.html'), 'utf8');
 const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
 const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
-const pitchedProductionVoices = ['playProductionVoice', 'playPhaseweaveThread', 'playMetamorphicLiquidTone'];
+const pitchedProductionVoices = ['playProductionVoice', 'playPhaseweaveThread', 'playMetamorphicLiquidTone', 'playViridionWave'];
 
 function habitat({ scoreOnly = false, trackAutomation = false } = {}) {
   const contexts = [], intervals = new Map(), elements = new Map(), groups = new Map(), errors = [];
@@ -164,7 +164,9 @@ test('Noetic Surge has electronic twinkles and dynamic waves above a straight tr
     if (['NOETIC_SURGE','HYPERFOCUS_LENS','RTADAOLUAN'].includes(mode.dataset.amplifier)) continue;
     h.scoreEvents.length = 0; mode.click(); await settle();
     for (let tick=0; tick<32; tick++) h.advance(.125);
-    assert.equal(h.scoreEvents.filter(e => e.instrument === 'playSurgeSpark').length, 0, 'Surge bursts must not leak into other biodynamics');
+    if (mode.dataset.amplifier !== 'VIRIDION') {
+      assert.equal(h.scoreEvents.filter(e => e.instrument === 'playSurgeSpark').length, 0, 'Surge bursts must not leak into unrelated biodynamics');
+    }
     assert.equal(h.arrangement().surgeEnergy, undefined);
   }
 });
@@ -645,6 +647,36 @@ test('Metamorphic Pulse interlocks gliding tones and chimes in direct play and C
   assert.equal(h.errors.length, 0);
 });
 
+test('Viridion layers Surge spark chimes and their stereo replies over slow forest waves', async () => {
+  const h = habitat({ scoreOnly:true });
+  h.click('amplifier', 'VIRIDION'); await settle();
+  const sixteenth = 15 / h.arrangement().bpm;
+  for (let i = 0; i < 23; i++) h.advance(sixteenth);
+  const waves = () => h.scoreEvents.filter(e => e.instrument === 'playViridionWave');
+  const sparks = () => h.scoreEvents.filter(e => e.instrument === 'playSurgeSpark');
+  const chimes = () => h.scoreEvents.filter(e => e.instrument === 'playProductionVoice' && e.args[2] === 'glass');
+  assert.deepEqual(Array.from(waves(), e => e.step), [0, 7, 12, 19]);
+  assert.deepEqual(Array.from(chimes().slice(0, 3), e => e.step), [1, 3, 5]);
+  const firstChime = sparks().filter(e => e.step === 1);
+  assert.equal(firstChime.length, 3);
+  assert.ok(firstChime.every(e => e.args[0] === chimes()[0].args[0]));
+  assert.ok(firstChime[0].time < firstChime[1].time && firstChime[1].time < firstChime[2].time);
+  assert.ok(sparks().some(e => e.step === 0) && sparks().some(e => e.args[3] < -.55) && sparks().some(e => e.args[3] > .55));
+  assert.ok(waves()[0].time + waves()[0].args[1] > chimes()[2].time);
+  assert.ok(!h.scoreEvents.some(e => ['playHiHat', 'playSnare', 'playGhostSnare'].includes(e.instrument)));
+
+  for (const input of h.groups.get('[data-track-mode]')) input.checked = input.dataset.trackMode === 'VIRIDION';
+  h.element('track-interval').value = '.5';
+  h.scoreEvents.length = 0;
+  h.element('generate-track').click(); await settle();
+  for (let tick = 0; tick < 34; tick++) h.advance(sixteenth / 4);
+  for (const section of [0, 1]) {
+    assert.ok(waves().some(e => e.section === section && e.step === 0));
+    assert.ok(chimes().some(e => e.section === section && e.step === 1));
+  }
+  assert.equal(h.errors.length, 0);
+});
+
 
 test('Noetic Hyperflux retains its D&B kick pattern', async () => {
   const h = habitat({ scoreOnly:true });
@@ -758,7 +790,7 @@ test('Exursive surges sit above its pulse and continuous tone bed', async () => 
   const bursts = h.scoreEvents.filter(e => e.instrument === 'playProductionVoice' && e.args[2] === 'burst');
   assert.ok(Math.min(...bursts.map(e => e.args[3])) > Math.max(...pulses.map(e => e.args[3])) * 3);
   const bed = h.atmosphere();
-  h.click('amplifier','VIRIDION'); await settle();
+  h.click('amplifier','AETHERFLUX'); await settle();
   assert.ok(h.atmosphere().carrier > bed.carrier * 4);
   assert.ok(h.atmosphere().beacon > bed.beacon * 4);
   assert.equal(h.errors.length, 0);

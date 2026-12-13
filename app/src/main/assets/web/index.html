@@ -879,7 +879,7 @@
       PHASEWEAVE: { label:'Mystical spacepunk' },
       AETHERFLUX: { groove:'ambient', label:'Ambient / illbient', tone:'warm', swing:0.1, density:0.3 },
       METAMORPHIC_PULSE: { label:'Liquid crystal synthesis' },
-      VIRIDION: { groove:'broken', label:'Broken beat / organic house', tone:'warm', swing:0.14, density:0.5 },
+      VIRIDION: { label:'Verdant cyberforest' },
       HYPERASTRA: { groove:'dubstep', label:'Deep dubstep', tone:'glass', swing:0.06, density:0.4 },
       PRISM_BREAKS: { groove:'braindance', label:'Braindance / drill edits', tone:'fm', swing:0.13, density:0.75 },
       VELVET_CIRCUIT: { groove:'house', label:'Deep house', tone:'warm', swing:0.12, density:0.5 },
@@ -924,7 +924,7 @@
       stereo.pan.value = bass ? 0 : pan;
       if (liquid) stereo.pan.linearRampToValueAtTime(Math.max(-.8, Math.min(.8, pan + Math.sin(time * .7) * .3)), time + duration);
       carrier.connect(filter); filter.connect(envelope); envelope.connect(stereo); stereo.connect(productionBus);
-      if (['NOETIC_SURGE','POLYATTENTION','HYPERFOCUS_LENS','RTADAOLUAN','METAMORPHIC_PULSE'].includes(state.amplifierMode) && !bass) stereo.connect(crystalEcho);
+      if (['NOETIC_SURGE','POLYATTENTION','HYPERFOCUS_LENS','RTADAOLUAN','METAMORPHIC_PULSE','VIRIDION'].includes(state.amplifierMode) && !bass) stereo.connect(crystalEcho);
       carrier.start(time); color.start(time);
       carrier.stop(time + duration + .01); color.stop(time + duration + .01);
     }
@@ -1269,6 +1269,103 @@
       }
     }
 
+    const viridionChimeSteps = [1, 3, 5];
+    const viridionGladeChimeSteps = [1, 5];
+
+    function viridionWindAt(seconds) {
+      const swell = .5 - .5 * Math.cos(seconds * Math.PI * 2 / 9);
+      const flutter = .5 + .5 * Math.sin(seconds * 2.1 + Math.sin(seconds * .43));
+      return .36 + swell * .47 + flutter * .17;
+    }
+
+    function playViridionWave(time, hz, duration, level, pan) {
+      const voice = reserveVoice(Math.max(0, time - audioCtx.currentTime) + duration + .04, time);
+      if (!voice) return;
+      const crest = time + duration * .47;
+      const end = time + duration;
+      const root = audioCtx.createOscillator();
+      const fifth = audioCtx.createOscillator();
+      const flutter = audioCtx.createOscillator();
+      const fifthGain = audioCtx.createGain();
+      const filterMotion = audioCtx.createGain();
+      const filter = audioCtx.createBiquadFilter();
+      const envelope = audioCtx.createGain();
+      const stereo = audioCtx.createStereoPanner();
+      trackVoice(voice, [root, fifth, flutter], [fifthGain, filterMotion, filter, envelope, stereo]);
+
+      root.type = flutter.type = 'sine';
+      fifth.type = 'triangle';
+      root.frequency.setValueAtTime(hz, time);
+      fifth.frequency.setValueAtTime(hz * 1.5, time);
+      fifth.detune.setValueAtTime(-11, time);
+      fifth.detune.linearRampToValueAtTime(8, crest);
+      fifth.detune.linearRampToValueAtTime(0, end);
+      fifthGain.gain.setValueAtTime(.09, time);
+      fifthGain.gain.linearRampToValueAtTime(.31, crest);
+      fifthGain.gain.linearRampToValueAtTime(.13, end);
+      flutter.frequency.setValueAtTime(2.4, time);
+      flutter.frequency.linearRampToValueAtTime(4.1, end);
+      filterMotion.gain.setValueAtTime(hz * .06, time);
+      filterMotion.gain.linearRampToValueAtTime(hz * .68, crest);
+      filterMotion.gain.linearRampToValueAtTime(0, end);
+      filter.type = 'lowpass';
+      filter.Q.value = 1.45;
+      filter.frequency.setValueAtTime(hz * 1.55, time);
+      filter.frequency.exponentialRampToValueAtTime(hz * 5.3, crest);
+      filter.frequency.exponentialRampToValueAtTime(hz * 1.4, end);
+
+      envelope.gain.setValueAtTime(0, time);
+      envelope.gain.linearRampToValueAtTime(level, time + duration * .22);
+      envelope.gain.linearRampToValueAtTime(level * .76, time + duration * .63);
+      envelope.gain.linearRampToValueAtTime(0, end);
+      stereo.pan.setValueAtTime(pan, time);
+      stereo.pan.linearRampToValueAtTime(-pan, end);
+
+      fifth.connect(fifthGain); fifthGain.connect(filter); root.connect(filter);
+      flutter.connect(filterMotion); filterMotion.connect(filter.frequency);
+      filter.connect(envelope); envelope.connect(stereo); stereo.connect(productionBus);
+      for (const oscillator of [root, fifth, flutter]) {
+        oscillator.start(time);
+        oscillator.stop(end);
+      }
+    }
+
+    function playViridion(step, now, sixteenth, elapsed, seed, fade) {
+      const { chapter, cycle, score, transpose } = currentArrangement;
+      const root = 65.406 * transpose;
+      const cell = stepIndex % 6;
+      const branch = Math.floor(stepIndex / 6);
+      const wind = viridionWindAt(elapsed);
+      const glade = chapter === 3;
+      const pitch = degree => root * Math.pow(2, score.motif[degree % score.motif.length] / 12);
+
+      if (step === 0 || (!glade && (step === 7 || step === 12))) {
+        currentArrangement.bassLevel *= .38 * fade;
+        playKick(now);
+      }
+      const tide = stepIndex % 12;
+      if (tide === 0 || (tide === 7 && !glade)) {
+        const trunk = tide === 0;
+        playViridionWave(now, trunk ? root * 2 : pitch(branch + chapter + seed) * 3,
+          sixteenth * (glade ? 16 : trunk ? 13 : 8), (trunk ? .36 : .23) * (.65 + wind * .52) * fade,
+          trunk ? Math.sin(branch * .52) * .14 : Math.sin(branch * .9) * .55);
+      }
+
+      // Three chime entries cross two small leaf-tip replies per cell, with gaps in the glade.
+      const index = branch * 2 + chapter * 3 + cycle * 5 + seed;
+      const chimeSteps = glade ? viridionGladeChimeSteps : viridionChimeSteps;
+      if (chimeSteps.includes(cell)) {
+        const twig = (cell - 1) / 2;
+        const pan = Math.sin(branch * .61 + twig * 1.9 - 1) * .73;
+        playTrinaryChime(now, pitch(index + twig * 2) * 8, sixteenth * (glade ? 4.4 : 3.25),
+          (.20 + wind * .10) * fade, pan);
+      }
+      if (cell === 0 || (cell === 3 && !glade)) {
+        playSurgeSpark(now + sixteenth * (cell === 0 ? .24 : .84), pitch(index + (cell === 0 ? 1 : 5)) * 16,
+          .035, (.17 + wind * .12) * fade, Math.sin(branch * .83 + cell + 1) * .78);
+      }
+    }
+
     function playProducedHyperdynamic(step, now, elapsed = arrangementTime(), seed = 0) {
       const mode = state.amplifierMode;
       const style = productionStyles[mode];
@@ -1280,6 +1377,10 @@
       }
       if (mode === 'METAMORPHIC_PULSE') {
         playMetamorphicPulse(now, sixteenth, seed, fade);
+        return;
+      }
+      if (mode === 'VIRIDION') {
+        playViridion(step, now, sixteenth, elapsed, seed, fade);
         return;
       }
       const bar = Math.floor(stepIndex / 16);
@@ -1312,7 +1413,6 @@
         micro: { kick:[0,4,8,12], snare:[12], bass:[3,6,11], hats:[2,5,6,10,13,14], lead:[1,6,11] },
         wonky: { kick:[0,7,10], snare:[4,13], bass:[1,7,11,15], hats:[1,3,6,9,11,14], lead:[0,3,7,10,14] },
         ambient: { kick:[0], snare:[], bass:[0], hats:[6,14], lead:[0,9] },
-        broken: { kick:[0,3,9,14], snare:[4,11], bass:[2,6,10,13], hats:[2,5,7,10,13,15], lead:[0,3,8,11,14] },
         dubstep: { kick:[0,10], snare:[8], bass:[1,6,11], hats:[2,5,6,10,13,14], lead:[0,7,12] },
         braindance: { kick:[0,5,8,11], snare:[4,12], bass:[1,4,7,10,15], hats:[0,2,3,5,7,8,10,11,13,15], lead:[0,3,5,8,11,14] },
         house: { kick:[0,4,8,12], snare:[4,12], bass:[2,6,10,14], hats:[2,6,10,14], lead:[2,6,10,14] },
@@ -2029,7 +2129,7 @@
     function applyAudioParameters() {
         if (!audioCtx || audioCtx.state === 'closed') return;
         cognitiveOutput.gain.value = generatedTrack || !state.isPlaying ? 0 : 1;
-      const atmosphereLevel = ['EXURSIVE_FLOW','HYPERFOCUS_LENS','RTADAOLUAN','PHASEWEAVE','METAMORPHIC_PULSE'].includes(state.amplifierMode) ? .2 : 1;
+      const atmosphereLevel = ['EXURSIVE_FLOW','HYPERFOCUS_LENS','RTADAOLUAN','PHASEWEAVE','METAMORPHIC_PULSE','VIRIDION'].includes(state.amplifierMode) ? .2 : 1;
         if (filterNode) {
           filterNode.frequency.value = 200 + (state.filterCutoff * 18000);
           filterNode.Q.value = Math.min(12, 0.5 + (state.resonance || 0) * 14);
@@ -2121,7 +2221,7 @@
       PHASEWEAVE: { title:'Phaseweave', description:'A bending sub-bass and rising harmonies weave a cloak of cosmic dark matter and bright matter. Open ninths give way to a luminous major resolution.', genre:'POLYRHYTHMIC_TECHNO', bpm:132, geometry:'AURORA_WAVES', divergence:.5, multiplicity:.72, coherence:.7, exursion:.52 },
       AETHERFLUX: { title:'Aetherflux', description:'Slow spectral immensity is punctuated by rare high-information events.', genre:'COSMIC_AMBIENT', bpm:92, geometry:'AURORA_WAVES', divergence:.62, multiplicity:.3, coherence:.6, exursion:.72 },
       METAMORPHIC_PULSE: { title:'Metamorphic Pulse', description:'Liquid tones swell and bend beneath interlocking chimes as crystal facets form, flow, and dissolve.', genre:'LIQUID_CRYSTAL', bpm:146, geometry:'COSMIC_TUNNEL', primaryColor:'#70E5DB', secondaryColor:'#A794FF', accentColor:'#DDFBF2', divergence:.78, multiplicity:.7, coherence:.42, exursion:.88 },
-      VIRIDION: { title:'Viridion', description:'Harmonic growth branches like a luminous biological morphogenesis.', genre:'ORGANIC_HOUSE', bpm:118, geometry:'SACRED_MANDALA', divergence:.46, multiplicity:.68, coherence:.78, exursion:.58 },
+      VIRIDION: { title:'Viridion', description:'Verdant chimes call across a branching canopy while warm electronic waves rise and recede beneath them.', genre:'CYBERFOREST', bpm:118, geometry:'SACRED_MANDALA', primaryColor:'#8AF289', secondaryColor:'#35CBA0', accentColor:'#E5FFC2', divergence:.46, multiplicity:.68, coherence:.78, exursion:.58 },
       HYPERASTRA: { title:'Hyperastra', description:'Nested musical timescales create an ecology of perceived immensity.', genre:'ASTRAL_DOWNTEMPO', bpm:100, geometry:'COSMIC_TUNNEL', divergence:.7, multiplicity:.84, coherence:.52, exursion:.8 },
       NOETIC_HYPERFLUX: { title:'Noetic Hyperflux', description:'A phase-changing ecology where minor organisms become organizing forces.', genre:'DRUM_AND_BASS', bpm:174, geometry:'COSMIC_TUNNEL', divergence:.72, multiplicity:.68, coherence:.56, exursion:.78 }
     };
@@ -2661,6 +2761,98 @@
       }
     }
 
+    function drawViridionCanopy(energy) {
+      const halfWidth = width / 2;
+      const halfHeight = height / 2;
+      const span = Math.min(width, height);
+      const compact = width < 640;
+      const fronds = compact ? 5 : 7;
+      const leafCount = compact ? 6 : 8;
+      const time = timeAcc;
+      const intensity = Math.min(1, Math.max(0, energy));
+      const elapsed = state.isPlaying ? emergenceTime() : 0;
+      const tick = elapsed * state.bpm / 15;
+      const chapter = Math.floor(elapsed / 7) % arrangementChapters.length;
+      const chimeSteps = chapter === 3 ? viridionGladeChimeSteps : viridionChimeSteps;
+      const sinceChime = Math.min(...chimeSteps.map(step => (tick - step + 6) % 6));
+      const chime = state.isPlaying ? Math.exp(-3.4 * sinceChime) : 0;
+      const swell = state.isPlaying ? viridionWindAt(elapsed) : .5;
+      ctx.shadowBlur = 0;
+      ctx.lineCap = 'round';
+
+      // Soft waves move through the central opening between the two banks of fronds.
+      for (let wave = 0; wave < 5; wave++) {
+        ctx.beginPath();
+        for (let segment = 0; segment <= 32; segment++) {
+          const position = segment / 16 - 1;
+          const x = position * halfWidth;
+          const y = halfHeight * (.48 - wave * .23 + Math.sin(position * 2.6 - time * .72 + wave * .62) * (.065 + swell * .065 + intensity * .035)
+            + Math.sin(position * 5.1 + time * .39 + wave) * .035);
+          if (segment === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = wave % 2 ? state.primaryColor : state.secondaryColor;
+        ctx.globalAlpha = .075 + wave * .014 + intensity * .05;
+        ctx.lineWidth = 1.15 + intensity;
+        ctx.stroke();
+      }
+
+      for (let index = 0; index < fronds * 2; index++) {
+        const side = index % 2 ? 1 : -1;
+        const depth = Math.floor(index / 2) / (fronds - 1);
+        const wind = Math.sin(time * .57 - index * .65) * (.76 + swell * .36);
+        const baseX = side * halfWidth * (1.04 - depth * .16);
+        const baseY = halfHeight * (1.05 - depth * .23);
+        const bendX = side * halfWidth * (.82 + depth * .16) + wind * span * .035;
+        const bendY = halfHeight * (-.91 + depth * .58);
+        const tipX = side * halfWidth * (.05 + depth * .65) + wind * span * .045;
+        const tipY = halfHeight * (-.91 + depth * .73) + Math.sin(time * .67 + index) * span * .024;
+        const pointOnFrond = p => ({
+          x: baseX + p * (2 * (1 - p) * (bendX - baseX) + p * (tipX - baseX)),
+          y: baseY + p * (2 * (1 - p) * (bendY - baseY) + p * (tipY - baseY))
+        });
+
+        ctx.globalAlpha = .18 + depth * .16 + intensity * .08;
+        ctx.strokeStyle = index % 4 < 2 ? state.secondaryColor : state.primaryColor;
+        ctx.lineWidth = 1 + depth * 1.45;
+        ctx.beginPath(); ctx.moveTo(baseX, baseY); ctx.quadraticCurveTo(bendX, bendY, tipX, tipY); ctx.stroke();
+
+        for (let leaf = 0; leaf < leafCount; leaf++) {
+          const position = (leaf + 1) / (leafCount + 1);
+          const start = pointOnFrond(position);
+          const dx = (1 - position) * (bendX - baseX) + position * (tipX - bendX);
+          const dy = (1 - position) * (bendY - baseY) + position * (tipY - bendY);
+          const tangent = Math.max(1, Math.hypot(dx, dy));
+          const flank = leaf % 2 ? side : -side;
+          const flutter = Math.sin(time * 1.21 + position * 6 + index * .88);
+          const reach = span * (.047 + (1 - position) * .085) * (.86 + depth * .32 + flutter * .12) / tangent;
+          const rise = .38 + flutter * .15;
+          const leafX = (dx * rise - dy * flank) * reach;
+          const leafY = (dy * rise + dx * flank) * reach;
+          const sheen = .5 + .5 * Math.sin(time * 1.45 - position * 7 + index * .62);
+
+          ctx.beginPath(); ctx.moveTo(start.x, start.y);
+          ctx.quadraticCurveTo(start.x + leafX * .56 - leafY * .3, start.y + leafY * .56 + leafX * .3, start.x + leafX, start.y + leafY);
+          ctx.quadraticCurveTo(start.x + leafX * .34 + leafY * .17, start.y + leafY * .34 - leafX * .17, start.x, start.y);
+          ctx.closePath();
+          ctx.fillStyle = leaf % 3 === 1 ? state.secondaryColor : state.primaryColor;
+          ctx.globalAlpha = .11 + depth * .11 + sheen * .17 + intensity * .04;
+          ctx.fill();
+        }
+
+        // A chime point rides the same curved stem, fading before it starts again.
+        const travel = (time * (.28 + depth * .08) + index * .381) % 1;
+        const glint = pointOnFrond(travel);
+        const tail = pointOnFrond(Math.max(0, travel - .045));
+        const light = Math.sin(travel * Math.PI);
+        ctx.globalAlpha = light * (.34 + intensity * .29 + chime * .35);
+        ctx.strokeStyle = state.accentColor;
+        ctx.lineWidth = 1.4 + depth * 1.2;
+        ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.lineTo(glint.x, glint.y); ctx.stroke();
+        ctx.beginPath(); ctx.arc(glint.x, glint.y, .95 + depth * 1.1 + intensity + chime * 1.3, 0, Math.PI * 2);
+        ctx.fillStyle = state.accentColor; ctx.fill();
+      }
+    }
+
     function drawEvolutionaryShader(mode, cx, cy, energy) {
       ctx.save();
       ctx.translate(cx, cy);
@@ -2770,14 +2962,7 @@
       } else if (mode === 'METAMORPHIC_PULSE') {
         drawMetamorphicCrystals(energy);
       } else if (mode === 'VIRIDION') {
-        for (let stem = 0; stem < 16; stem++) {
-          const a = stem * Math.PI * 2 / 16 + timeAcc * .04;
-          const length = 95 + (stem % 5) * 28 + energy * 60;
-          ctx.save(); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(length * .45, Math.sin(timeAcc + stem) * 32, length, 0);
-          ctx.strokeStyle = stem % 3 ? state.primaryColor : state.secondaryColor; ctx.lineWidth = 1.5 + energy * 2; ctx.stroke();
-          for (let leaf = 1; leaf < 4; leaf++) { ctx.beginPath(); ctx.ellipse(length * leaf / 4, (leaf % 2 ? 1 : -1) * 10, 12 + energy * 8, 4 + energy * 3, leaf % 2 ? .5 : -.5, 0, Math.PI * 2); ctx.fillStyle = state.primaryColor; ctx.globalAlpha = .32; ctx.fill(); }
-          ctx.restore(); ctx.globalAlpha = 1;
-        }
+        drawViridionCanopy(energy);
       } else if (mode === 'HYPERASTRA') {
         for (let scale = 0; scale < 6; scale++) {
           const radius = 28 * Math.pow(1.55, scale) * (1 + energy * .08);
