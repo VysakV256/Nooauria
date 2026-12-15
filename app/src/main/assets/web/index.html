@@ -149,6 +149,7 @@
       <button type="button" data-amplifier="AETHERFLUX">AETHERFLUX</button>
       <button type="button" data-amplifier="METAMORPHIC_PULSE">METAMORPHIC PULSE</button>
       <button type="button" data-amplifier="VIRIDION">VIRIDION</button>
+      <button type="button" data-amplifier="VIRIDIAN">VIRIDIAN</button>
       <button type="button" data-amplifier="HYPERASTRA">HYPERASTRA</button>
       <button type="button" class="active" data-amplifier="NOETIC_HYPERFLUX">NOETIC HYPERFLUX</button>
       <button type="button" data-amplifier="PRISM_BREAKS">PRISM BREAKS</button>
@@ -168,7 +169,7 @@
     <details class="track-composer">
       <summary>Chaosflux</summary>
       <p>Each emergence plays one biocyberdynamic at its own tempo. Set how long each plays before the next begins. Emerge / Rest pauses and resumes.</p>
-      <div class="track-pool" aria-label="Hyperfluxes available for generation"><label><input type="checkbox" data-track-mode="NOETIC_SURGE" checked>Noetic Surge</label><label><input type="checkbox" data-track-mode="POLYATTENTION" checked>Polyattention</label><label><input type="checkbox" data-track-mode="EXURSIVE_FLOW" checked>Exursive Flow</label><label><input type="checkbox" data-track-mode="HYPERFOCUS_LENS" checked>Hyperfocus Lens</label><label><input type="checkbox" data-track-mode="RTADAOLUAN" checked>Rtadaoluan</label><label><input type="checkbox" data-track-mode="DIVERGENCE_ENGINE" checked>Divergence Engine</label><label><input type="checkbox" data-track-mode="PHASEWEAVE" checked>Phaseweave</label><label><input type="checkbox" data-track-mode="AETHERFLUX" checked>Aetherflux</label><label><input type="checkbox" data-track-mode="METAMORPHIC_PULSE" checked>Metamorphic Pulse</label><label><input type="checkbox" data-track-mode="VIRIDION" checked>Viridion</label><label><input type="checkbox" data-track-mode="HYPERASTRA" checked>Hyperastra</label><label><input type="checkbox" data-track-mode="NOETIC_HYPERFLUX" checked>Noetic Hyperflux</label><label><input type="checkbox" data-track-mode="PRISM_BREAKS" checked>Prism Breaks</label><label><input type="checkbox" data-track-mode="VELVET_CIRCUIT" checked>Velvet Circuit</label><label><input type="checkbox" data-track-mode="AXIOM_BLOOM" checked>Axiom Bloom</label></div>
+      <div class="track-pool" aria-label="Hyperfluxes available for generation"><label><input type="checkbox" data-track-mode="NOETIC_SURGE" checked>Noetic Surge</label><label><input type="checkbox" data-track-mode="POLYATTENTION" checked>Polyattention</label><label><input type="checkbox" data-track-mode="EXURSIVE_FLOW" checked>Exursive Flow</label><label><input type="checkbox" data-track-mode="HYPERFOCUS_LENS" checked>Hyperfocus Lens</label><label><input type="checkbox" data-track-mode="RTADAOLUAN" checked>Rtadaoluan</label><label><input type="checkbox" data-track-mode="DIVERGENCE_ENGINE" checked>Divergence Engine</label><label><input type="checkbox" data-track-mode="PHASEWEAVE" checked>Phaseweave</label><label><input type="checkbox" data-track-mode="AETHERFLUX" checked>Aetherflux</label><label><input type="checkbox" data-track-mode="METAMORPHIC_PULSE" checked>Metamorphic Pulse</label><label><input type="checkbox" data-track-mode="VIRIDION" checked>Viridion</label><label><input type="checkbox" data-track-mode="VIRIDIAN" checked>Viridian</label><label><input type="checkbox" data-track-mode="HYPERASTRA" checked>Hyperastra</label><label><input type="checkbox" data-track-mode="NOETIC_HYPERFLUX" checked>Noetic Hyperflux</label><label><input type="checkbox" data-track-mode="PRISM_BREAKS" checked>Prism Breaks</label><label><input type="checkbox" data-track-mode="VELVET_CIRCUIT" checked>Velvet Circuit</label><label><input type="checkbox" data-track-mode="AXIOM_BLOOM" checked>Axiom Bloom</label></div>
       <div class="track-options">
         <label>Length <select id="track-length"><option value="126">2:06</option><option value="252" selected>4:12</option><option value="378">6:18</option></select></label>
         <label>Interval (seconds) <input id="track-interval" type="number" min="0.5" max="42" step="0.5" value="3"></label>
@@ -467,6 +468,10 @@
       });
     }
 
+    function scoreDelayLevel() {
+      return state.spectrumMode === 'CRYSTAL' || state.amplifierMode === 'VIRIDIAN' ? 0 : 1;
+    }
+
     function createScoreGraph() {
       masterGain = audioCtx.createGain();
       masterGain.gain.value = 0.28;
@@ -503,7 +508,7 @@
       delayNode = audioCtx.createDelay();
       delayNode.delayTime.value = 0.25;
       delayReturnGain = audioCtx.createGain();
-      delayReturnGain.gain.value = state.spectrumMode === 'CRYSTAL' ? 0 : 1;
+      delayReturnGain.gain.value = scoreDelayLevel();
       delayFeedback = audioCtx.createGain();
       delayFeedback.gain.value = 0.15;
 
@@ -666,6 +671,11 @@
       AETHERFLUX:        { harmony:[0,-5,3,7,5,0], motif:[0,7,4,9,2,11,5,8,3,10,6,1], stride:8, register:.75 },
       METAMORPHIC_PULSE: { harmony:[0,5,-2,7,3,0], motif:[7,2,12,5,14,9,7,17,12,4,14,9], stride:2, register:1.5 },
       VIRIDION:          { harmony:[0,5,7,2,9,0], motif:[0,2,4,7,5,9,7,11,9,6,4,2], stride:4, register:1.5 },
+      VIRIDIAN: {
+        harmony:[0,4,9,6,2,0],
+        voicings:[[0,4,7,11,14,18], [0,2,7,9,14,19], [0,4,7,9,14,16],
+          [0,4,7,11,14,18], [0,3,7,10,14,17], [0,4,7,9,14,19]]
+      },
       HYPERASTRA:        { harmony:[0,7,3,-2,5,0], motif:[0,7,2,9,4,11,5,10,3,8,1,6], stride:4, register:2 },
       NOETIC_HYPERFLUX:  { harmony:[0,3,6,-2,7,1], motif:[0,2,6,1,7,3,9,4,11,5,8,10], stride:2, register:1.5 }
     };
@@ -880,6 +890,7 @@
       AETHERFLUX: { groove:'ambient', label:'Ambient / illbient', tone:'warm', swing:0.1, density:0.3 },
       METAMORPHIC_PULSE: { label:'Liquid crystal synthesis' },
       VIRIDION: { label:'Verdant cyberforest' },
+      VIRIDIAN: { label:'Hyperwild chime rush' },
       HYPERASTRA: { groove:'dubstep', label:'Deep dubstep', tone:'glass', swing:0.06, density:0.4 },
       PRISM_BREAKS: { groove:'braindance', label:'Braindance / drill edits', tone:'fm', swing:0.13, density:0.75 },
       VELVET_CIRCUIT: { groove:'house', label:'Deep house', tone:'warm', swing:0.12, density:0.5 },
@@ -1366,6 +1377,222 @@
       }
     }
 
+    function viridianPressureAt(seconds) {
+      const surge = .5 + .5 * Math.sin(seconds * 2.71 + Math.sin(seconds * .61) * 2.7);
+      const drift = .5 + .5 * Math.sin(seconds * 1.37 + Math.sin(seconds * .23));
+      return .37 + .39 * surge + .24 * drift;
+    }
+
+    function viridianDriveAt(seconds) {
+      const rise = Math.min(1, seconds / 36);
+      const buildup = rise * rise * (3 - 2 * rise);
+      const currents = .5 + .5 * Math.sin(seconds * .89 + Math.sin(seconds * .19) * 1.6);
+      return .29 + .57 * buildup + .14 * currents;
+    }
+
+    let viridianSeed = 0;
+
+    function viridianDraw(seed, index, lane) {
+      let value = seed ^ Math.imul(index + 1, 0x9e3779b1) ^ Math.imul(lane + 1, 0x85ebca6b);
+      value = Math.imul(value ^ (value >>> 16), 0x7feb352d);
+      value = Math.imul(value ^ (value >>> 15), 0x846ca68b);
+      return ((value ^ (value >>> 16)) >>> 0) / 4294967296;
+    }
+
+    function viridianCue(seed, index, span, lane) {
+      const window = Math.floor(index / span);
+      return index % span === Math.floor(viridianDraw(seed, window, lane) * span);
+    }
+
+    function playViridianChime(time, hz, duration, level, pan, articulation = 'strike') {
+      const pitch = articulation === 'cascade' || articulation === 'chord' ? hz : crystalPitch(hz);
+      const length = Math.min(duration, 15 / Math.max(60, state.bpm) * .4, .032);
+      playCrystalStrike(time, pitch, length, level * .62, productionBus, pan);
+    }
+
+    function viridianSubPitch(hz) {
+      while (hz >= 81) hz *= .5;
+      return hz;
+    }
+
+    function playViridianSub(time, hz, duration, level, drive) {
+      const voice = reserveVoice(Math.max(0, time - audioCtx.currentTime) + duration + .04, time);
+      if (!voice) return;
+      const end = time + duration;
+      const fundamental = audioCtx.createOscillator();
+      const octave = audioCtx.createOscillator();
+      const octaveGain = audioCtx.createGain();
+      const envelope = audioCtx.createGain();
+      trackVoice(voice, [fundamental, octave], [octaveGain, envelope]);
+
+      fundamental.type = 'sine';
+      octave.type = 'triangle';
+      fundamental.frequency.setValueAtTime(hz * (1.045 + drive * .06), time);
+      fundamental.frequency.exponentialRampToValueAtTime(hz, time + Math.min(.046, duration * .31));
+      octave.frequency.setValueAtTime(hz * (2.07 + drive * .09), time);
+      octave.frequency.exponentialRampToValueAtTime(hz * 2, time + Math.min(.057, duration * .38));
+      octaveGain.gain.setValueAtTime(.19 + drive * .13, time);
+      octaveGain.gain.linearRampToValueAtTime(.11, time + duration * .61);
+      envelope.gain.setValueAtTime(0, time);
+      envelope.gain.linearRampToValueAtTime(level, time + .012 - drive * .006);
+      envelope.gain.linearRampToValueAtTime(level * .77, time + duration * .49);
+      envelope.gain.linearRampToValueAtTime(0, end);
+      octave.connect(octaveGain); octaveGain.connect(envelope); fundamental.connect(envelope);
+      envelope.connect(productionBus);
+      fundamental.start(time); octave.start(time);
+      fundamental.stop(end); octave.stop(end);
+    }
+
+    function playViridianBeat(time, hz, duration, level, pan) {
+      const voice = reserveVoice(Math.max(0, time - audioCtx.currentTime) + duration + .04, time);
+      if (!voice) return;
+      const end = time + duration;
+      const body = audioCtx.createOscillator();
+      const skin = audioCtx.createOscillator();
+      const skinGain = audioCtx.createGain();
+      const envelope = audioCtx.createGain();
+      const stereo = audioCtx.createStereoPanner();
+      trackVoice(voice, [body, skin], [skinGain, envelope, stereo]);
+      const low = hz < 90;
+      body.type = 'sine';
+      skin.type = 'triangle';
+      body.frequency.setValueAtTime(hz * (low ? 2.65 : 1.48), time);
+      body.frequency.exponentialRampToValueAtTime(hz, time + duration * .33);
+      skin.frequency.setValueAtTime(hz * (low ? 4.18 : 2.21), time);
+      skin.frequency.exponentialRampToValueAtTime(hz * (low ? 2.2 : 1.73), time + duration * .24);
+      skinGain.gain.setValueAtTime(low ? .22 : .34, time);
+      skinGain.gain.exponentialRampToValueAtTime(.006, time + duration * .70);
+      envelope.gain.setValueAtTime(0, time);
+      envelope.gain.linearRampToValueAtTime(level, time + .0025);
+      envelope.gain.exponentialRampToValueAtTime(Math.max(.0001, level * .19), time + duration * .43);
+      envelope.gain.linearRampToValueAtTime(0, end);
+      stereo.pan.value = pan;
+      body.connect(envelope); skin.connect(skinGain); skinGain.connect(envelope);
+      envelope.connect(stereo); stereo.connect(productionBus);
+      body.start(time); skin.start(time);
+      body.stop(end); skin.stop(end);
+    }
+
+    function playViridian(now, sixteenth, elapsed, seed, fade) {
+      const { chapter, cycle, score, transpose } = currentArrangement;
+      const opening = stepIndex === 0;
+      if (opening) viridianSeed = Math.floor(Math.random() * 4294967296);
+      const entropy = viridianSeed ^ seed;
+      const draw = lane => viridianDraw(entropy, stepIndex, lane);
+      const pressure = viridianPressureAt(elapsed);
+      const drive = viridianDriveAt(elapsed);
+      const keyShift = Math.floor(viridianDraw(entropy, cycle, 51) * 5) - 2;
+      const root = 65.406 * transpose * Math.pow(2, keyShift / 12);
+      const chord = score.voicings[(chapter + cycle) % score.voicings.length];
+      const pitch = semitones => root * Math.pow(2, semitones / 12);
+      const noeticScale = genreScales.CYBERPUNK_TRANCE;
+      const upperPitch = degree => root * noeticScale[(degree % 7 + 7) % 7] / noeticScale[0];
+      const avalanche = opening || (stepIndex > 26 && viridianCue(entropy, stepIndex, 35, 12));
+
+      // Leave quiet gaps between the foreground peaks, with faster fragments inside the groups.
+      if (opening || draw(0) < .22 + pressure * .34 || viridianCue(entropy, stepIndex, 5, 1)) {
+        const cluster = draw(2);
+        const hits = opening ? 2 : cluster < .44 ? 1 : cluster < .73 ? 2 : cluster < .92 ? 3 : 5;
+        const trill = hits > 2 && draw(3) < .44;
+        const degree = Math.floor(draw(4) * 7);
+        const startPan = draw(5) * 1.74 - .87;
+        const strength = .48 + draw(6) * .35 + pressure * .14 + drive * .05;
+        const stride = trill ? 1 : 1 + Math.floor(draw(8) * 6);
+        const direction = draw(106) < .5 ? -1 : 1;
+        let delay = opening ? 0 : draw(7) * .66;
+        for (let note = 0; note < hits; note++) {
+          const tone = degree + direction * (trill ? [0, 2, 1, 4, 3][note] : note * stride);
+          const range = Math.min(.999, draw(20 + note) + drive * .11);
+          const register = trill ? 16 : [8, 12, 16][Math.floor(range * 3)];
+          const pan = Math.max(-.9, Math.min(.9, startPan + (note % 2 ? .58 : -.31) * (startPan > 0 ? -1 : 1)));
+          playViridianChime(now + sixteenth * delay, upperPitch(tone) * register,
+            (trill ? .011 : .017) + draw(28 + note) * .014, strength * (note ? .74 : 1) * fade,
+            pan, trill ? 'trill' : 'strike');
+          delay += .13 + draw(36 + note) * (trill ? .12 : .42);
+        }
+        if (draw(41) < .13 + drive * .15) {
+          const glint = upperPitch(degree + direction * hits * stride) * 24;
+          playViridianChime(now + sixteenth * (delay + .14), glint, .012, (.41 + pressure * .13) * fade, -startPan, 'glint');
+        }
+      }
+
+      // Short answers change pitch and spacing on every strike.
+      if (stepIndex === 1 || (viridianCue(entropy, stepIndex, 9, 96) && draw(97) < .58 + drive * .3)) {
+        const degree = Math.floor(draw(98) * 7);
+        const length = 2 + Math.floor(draw(107) * 3);
+        const pan = draw(100) * 1.62 - .81;
+        let delay = .25 + draw(99) * .42;
+        for (let note = 0; note < length; note++) {
+          playViridianChime(now + sixteenth * delay, upperPitch(degree + note * 2) * 16,
+            .014 + draw(108 + note) * .014, (.42 + drive * .11 - note * .035) * fade,
+            note % 2 ? -pan : pan, 'answer');
+          delay += .19 + draw(112 + note) * .42;
+        }
+      }
+
+      if (avalanche) {
+        const summit = Math.min(4000, pitch(chord[Math.floor(draw(15) * chord.length)]) * 16);
+        const direction = draw(16) < .5 ? -1 : 1;
+        const fragments = 5 + Math.floor(draw(17) * 4);
+        let descent = 0;
+        let delay = opening ? .77 : .18 + draw(18) * .43;
+        for (let fragment = 0; fragment < fragments; fragment++) {
+          const drift = direction * (.85 - 1.55 * fragment / (fragments - 1));
+          playViridianChime(now + sixteenth * delay, summit * Math.pow(2, descent / 12),
+            .014 + draw(54 + fragment) * .016, (.81 - fragment * .061) * fade, drift, 'cascade');
+          descent -= 1 + Math.floor(draw(62 + fragment) * 5);
+          delay += .13 + draw(70 + fragment) * .36 + fragment * .035;
+        }
+      }
+
+      const pulseSpan = drive > .73 ? 4 : drive > .49 ? 5 : 6;
+      if (opening || viridianCue(entropy, stepIndex, pulseSpan, 9)) {
+        const lowHz = viridianSubPitch(root * (draw(10) < .30 ? 1.5 : 1));
+        const time = now + sixteenth * (opening ? 0 : draw(19) * .40);
+        const pickup = drive > .52 && draw(101) < .23 + drive * .36;
+        const length = pickup ? 1.65 + draw(11) * .78 : 2.35 + draw(11) * 2.65;
+        const gain = (.255 + drive * .12 + pressure * .07) * fade;
+        playViridianSub(time, lowHz, sixteenth * length, gain, drive);
+        if (pickup) {
+          const answer = viridianSubPitch(lowHz * (draw(102) < .4 ? 1.5 : 1));
+          playViridianSub(time + sixteenth * (length * .8 + draw(103) * .48), answer,
+            sixteenth * (1.25 + draw(104) * 1.42), gain * (.75 + draw(105) * .17), drive);
+        }
+      }
+      const beatSpan = drive > .66 ? 3 : 5;
+      if (opening || viridianCue(entropy, stepIndex, beatSpan, 13) || draw(43) < pressure * .13) {
+        const low = opening || draw(44) < .58;
+        const hz = low ? viridianSubPitch(root) : pitch(chord[Math.floor(draw(45) * chord.length)]) * 2;
+        const offset = opening ? 0 : draw(46) * .58;
+        playViridianBeat(now + sixteenth * offset, hz, (low ? .12 : .061) + draw(47) * .047,
+          (low ? .40 + drive * .14 : .24 + pressure * .13) * fade, low ? 0 : draw(48) * 1.32 - .66);
+        if (draw(49) < .18 + drive * .27) {
+          const reply = offset + .37 + draw(50) * .57;
+          playViridianBeat(now + sixteenth * reply, pitch(chord[Math.floor(draw(77) * chord.length)]) * 2,
+            .057 + draw(78) * .034, (.22 + draw(79) * .13) * fade, draw(80) * 1.3 - .65);
+        }
+      }
+      if (avalanche && !opening) {
+        const top = pitch(chord[Math.floor(draw(82) * chord.length)]) * 2;
+        const hits = 3 + Math.floor(draw(83) * 3);
+        let offset = .45 + draw(84) * .42;
+        for (let hit = 0; hit < hits; hit++) {
+          playViridianBeat(now + sixteenth * offset, top * Math.pow(2, -hit * 3 / 12),
+            .071 + draw(116 + hit) * .037, (.37 - hit * .039) * fade, (hit % 2 ? .52 : -.52) * (1 - hit / hits));
+          offset += .28 + draw(122 + hit) * .51;
+        }
+      }
+
+      if (opening || viridianCue(entropy, stepIndex, 11, 14)) {
+        const inversion = draw(90) < .5 ? [1, 2, 4] : [0, 3, 4];
+        for (const [voice, degree] of inversion.entries()) {
+          playViridianChime(now + sixteenth * voice * (.17 + draw(91) * .24), pitch(chord[degree]) * 4,
+            .019 + draw(92 + voice) * .012, (.26 + pressure * .11) * fade,
+            (voice - 1) * (.4 + draw(95) * .29), 'chord');
+        }
+      }
+    }
+
     function playProducedHyperdynamic(step, now, elapsed = arrangementTime(), seed = 0) {
       const mode = state.amplifierMode;
       const style = productionStyles[mode];
@@ -1381,6 +1608,10 @@
       }
       if (mode === 'VIRIDION') {
         playViridion(step, now, sixteenth, elapsed, seed, fade);
+        return;
+      }
+      if (mode === 'VIRIDIAN') {
+        playViridian(now, sixteenth, elapsed, seed, fade);
         return;
       }
       const bar = Math.floor(stepIndex / 16);
@@ -1638,28 +1869,60 @@
       carrier.stop(time + length); modulator.stop(time + length);
     }
 
+    function crystalPitch(hz) {
+      while (hz < 880) hz *= 2;
+      while (hz > Math.min(4400, audioCtx.sampleRate * .125)) hz /= 2;
+      return hz;
+    }
+
+    function playCrystalStrike(time, hz, duration, level, output, pan) {
+      const voice = reserveVoice(Math.max(0, time - audioCtx.currentTime) + duration + .05, time);
+      if (!voice) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const stereo = pan == null ? null : audioCtx.createStereoPanner();
+      trackVoice(voice, [osc], stereo ? [gain, stereo] : [gain]);
+      if (!crystalLeadWave) {
+        crystalLeadWave = audioCtx.createPeriodicWave(
+          new Float32Array(9),
+          new Float32Array([0, 1, .34, .18, .18, .045, .07, .015, .07])
+        );
+      }
+      osc.setPeriodicWave(crystalLeadWave);
+      osc.frequency.setValueAtTime(hz, time);
+      const attack = Math.min(.0006, duration * .03);
+      const release = Math.min(.002, duration * .12);
+      const end = time + duration;
+      gain.gain.setValueAtTime(0, time);
+      gain.gain.linearRampToValueAtTime(level, time + attack);
+      gain.gain.setValueAtTime(level, end - release);
+      gain.gain.linearRampToValueAtTime(0, end);
+      osc.connect(gain);
+      if (stereo) {
+        stereo.pan.value = pan;
+        gain.connect(stereo); stereo.connect(output);
+      } else gain.connect(output);
+      osc.start(time);
+      osc.stop(end);
+    }
+
     function playSynthLead(time, noteHz, duration = 0.22, level = 0.14) {
       level *= currentArrangement?.leadLevel ?? 1;
-      const isCrystal = state.spectrumMode === 'CRYSTAL';
+      if (state.spectrumMode === 'CRYSTAL') {
+        const noteDuration = Math.min(duration, .032, 15 / Math.max(60, state.bpm) * .4);
+        const sustain = Math.max(.001, Math.min(.16, level * .72));
+        playCrystalStrike(time, crystalPitch(noteHz * 4), noteDuration, sustain, masterGain);
+        return;
+      }
       const isSurge = state.amplifierMode === 'NOETIC_SURGE';
-      const stepDuration = 15 / Math.max(60, state.bpm);
-      const noteDuration = isCrystal ? Math.min(duration, .032, stepDuration * .4) : (isSurge ? Math.min(duration, .075) : duration);
+      const noteDuration = isSurge ? Math.min(duration, .075) : duration;
       const voice = reserveVoice(noteDuration + .05, time);
       if (!voice) return;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       trackVoice(voice, [osc], [gain]);
 
-      if (isCrystal) {
-        // A clear fundamental with aligned upper harmonics, normalized to keep peaks bounded.
-        if (!crystalLeadWave) {
-          crystalLeadWave = audioCtx.createPeriodicWave(
-            new Float32Array(9),
-            new Float32Array([0, 1, .34, .18, .18, .045, .07, .015, .07])
-          );
-        }
-        osc.setPeriodicWave(crystalLeadWave);
-      } else if (isSurge && state.spectrumMode === 'LIQUID') {
+      if (isSurge && state.spectrumMode === 'LIQUID') {
         osc.type = 'triangle';
       } else if (state.waveShape) {
         osc.type = state.waveShape;
@@ -1672,28 +1935,14 @@
       }
 
       let pitch = noteHz;
-      if (isCrystal) {
-        // Fold by octaves into a clear high register while retaining the melodic intervals.
-        pitch *= 4;
-        while (pitch < 880) pitch *= 2;
-        while (pitch > Math.min(4400, audioCtx.sampleRate * .125)) pitch /= 2;
-      } else if (isSurge) {
+      if (isSurge) {
         pitch *= 2;
         while (pitch < 1100) pitch *= 2;
         while (pitch > Math.min(4400, audioCtx.sampleRate * .125)) pitch /= 2;
       }
       osc.frequency.setValueAtTime(pitch, time);
 
-      if (isCrystal) {
-        // Dry staccato gate: at most 32 ms, leaving silence between successive sixteenth-note attacks.
-        const sustain = Math.max(.001, Math.min(.16, level * .72));
-        const attack = Math.min(.0006, noteDuration * .03);
-        const release = Math.min(.002, noteDuration * .12);
-        gain.gain.setValueAtTime(0, time);
-        gain.gain.linearRampToValueAtTime(sustain, time + attack);
-        gain.gain.setValueAtTime(sustain, time + noteDuration - release);
-        gain.gain.linearRampToValueAtTime(0, time + noteDuration);
-      } else if (isSurge) {
+      if (isSurge) {
         gain.gain.setValueAtTime(0, time);
         gain.gain.linearRampToValueAtTime(Math.min(.19, level), time + .0008);
         gain.gain.exponentialRampToValueAtTime(.001, time + noteDuration - .002);
@@ -1852,14 +2101,14 @@
       const rhythmFamily = {
         NOETIC_SURGE:'PSYTRANCE', POLYATTENTION:'CYBERPUNK_TRANCE', EXURSIVE_FLOW:'MELODIC_TECHNO',
         HYPERFOCUS_LENS:'PROGRESSIVE_HOUSE', RTADAOLUAN:'PROGRESSIVE_HOUSE', DIVERGENCE_ENGINE:'CYBERPUNK_TRANCE', PHASEWEAVE:'MELODIC_TECHNO',
-        AETHERFLUX:'AMBIENT_LOFI', METAMORPHIC_PULSE:'PSYTRANCE', VIRIDION:'PROGRESSIVE_HOUSE',
+        AETHERFLUX:'AMBIENT_LOFI', METAMORPHIC_PULSE:'PSYTRANCE', VIRIDION:'PROGRESSIVE_HOUSE', VIRIDIAN:'PROGRESSIVE_HOUSE',
         HYPERASTRA:'AMBIENT_LOFI', NOETIC_HYPERFLUX:'CYBERPUNK_TRANCE'
       }[state.amplifierMode];
       const currentScale = (genreScales[rhythmFamily] || genreScales.MELODIC_TECHNO).map(note => note * arrangement.transpose);
 
       if (state.amplifierMode !== 'NOETIC_HYPERFLUX') {
         playProducedHyperdynamic(step, now);
-        evolveBiofrequencyBeing(state.lifewayMode, step, currentScale, now);
+        if (state.amplifierMode !== 'VIRIDIAN') evolveBiofrequencyBeing(state.lifewayMode, step, currentScale, now);
         stepIndex++;
         return;
       }
@@ -2128,7 +2377,7 @@
 
     function applyAudioParameters() {
         if (!audioCtx || audioCtx.state === 'closed') return;
-        cognitiveOutput.gain.value = generatedTrack || !state.isPlaying ? 0 : 1;
+        cognitiveOutput.gain.value = generatedTrack || !state.isPlaying || state.amplifierMode === 'VIRIDIAN' ? 0 : 1;
       const atmosphereLevel = ['EXURSIVE_FLOW','HYPERFOCUS_LENS','RTADAOLUAN','PHASEWEAVE','METAMORPHIC_PULSE','VIRIDION'].includes(state.amplifierMode) ? .2 : 1;
         if (filterNode) {
           filterNode.frequency.value = 200 + (state.filterCutoff * 18000);
@@ -2138,7 +2387,7 @@
           const now = audioCtx.currentTime;
           delayReturnGain.gain.cancelScheduledValues(now);
           delayReturnGain.gain.setValueAtTime(delayReturnGain.gain.value, now);
-          delayReturnGain.gain.linearRampToValueAtTime(state.spectrumMode === 'CRYSTAL' ? 0 : 1, now + .002);
+          delayReturnGain.gain.linearRampToValueAtTime(scoreDelayLevel(), now + .002);
         }
         if (binauralGain) {
           binauralGain.gain.value = state.binauralEnabled ? state.binauralVol * 0.35 * atmosphereLevel : 0.0;
@@ -2222,6 +2471,7 @@
       AETHERFLUX: { title:'Aetherflux', description:'Slow spectral immensity is punctuated by rare high-information events.', genre:'COSMIC_AMBIENT', bpm:92, geometry:'AURORA_WAVES', divergence:.62, multiplicity:.3, coherence:.6, exursion:.72 },
       METAMORPHIC_PULSE: { title:'Metamorphic Pulse', description:'Liquid tones swell and bend beneath interlocking chimes as crystal facets form, flow, and dissolve.', genre:'LIQUID_CRYSTAL', bpm:146, geometry:'COSMIC_TUNNEL', primaryColor:'#70E5DB', secondaryColor:'#A794FF', accentColor:'#DDFBF2', divergence:.78, multiplicity:.7, coherence:.42, exursion:.88 },
       VIRIDION: { title:'Viridion', description:'Verdant chimes call across a branching canopy while warm electronic waves rise and recede beneath them.', genre:'CYBERFOREST', bpm:118, geometry:'SACRED_MANDALA', primaryColor:'#8AF289', secondaryColor:'#35CBA0', accentColor:'#E5FFC2', divergence:.46, multiplicity:.68, coherence:.78, exursion:.58 },
+      VIRIDIAN: { title:'Viridian', description:'Sharp crystal chimes, pitched drum rolls, and shifting sub-bass cross in chaotic, irregular bursts.', genre:'HYPERWILD_ELECTRONICA', bpm:172, geometry:'QUANTUM_PARTICLES', primaryColor:'#A2FF43', secondaryColor:'#38EDFF', accentColor:'#FF58D5', divergence:.92, multiplicity:.93, coherence:.56, exursion:.94 },
       HYPERASTRA: { title:'Hyperastra', description:'Nested musical timescales create an ecology of perceived immensity.', genre:'ASTRAL_DOWNTEMPO', bpm:100, geometry:'COSMIC_TUNNEL', divergence:.7, multiplicity:.84, coherence:.52, exursion:.8 },
       NOETIC_HYPERFLUX: { title:'Noetic Hyperflux', description:'A phase-changing ecology where minor organisms become organizing forces.', genre:'DRUM_AND_BASS', bpm:174, geometry:'COSMIC_TUNNEL', divergence:.72, multiplicity:.68, coherence:.56, exursion:.78 }
     };
@@ -2509,6 +2759,7 @@
         Object.assign(state, { speed:1.0, bloomIntensity:.8, audioSensitivity:1.0, primaryColor:'#B8F35A', secondaryColor:'#67E8C2', accentColor:'#FF8066' }, profile);
         state.isPlaying = true;
         resetArrangement();
+        if (state.amplifierMode === 'VIRIDIAN') resetScoreGraph();
         amplifierTitle.textContent = profile.title;
         amplifierDescription.textContent = `${productionStyles[state.amplifierMode].label} · ${profile.description}`;
         tempoControl.value = profile.bpm;
@@ -2596,6 +2847,8 @@
     let lastVisualFrame = null;
     let surgeTravel = 0;
     let surgeEnergy = .5;
+    let viridianTime = 0;
+    let viridianEnergy = .4;
     const surgeSparkColors = ['#B8FF3D', '#55F5FF', '#FF6EB4', '#FFB85C', '#AB8CFF', '#68FFD5'];
     const surgeSparks = Array.from({ length: 480 }, (_, i) => {
       const angle = Math.random() * Math.PI * 2;
@@ -2853,7 +3106,89 @@
       }
     }
 
-    function drawEvolutionaryShader(mode, cx, cy, energy) {
+    function drawViridianStreams(energy, deltaSeconds) {
+      const compact = width < 640;
+      const streamCount = compact ? 5 : 7;
+      const segmentCount = compact ? 26 : 38;
+      const shardCount = compact ? 4 : 6;
+      const colors = [state.primaryColor, state.secondaryColor, state.accentColor];
+      const elapsed = state.isPlaying ? emergenceTime() : 0;
+      const tick = elapsed * state.bpm / 15;
+      const pressure = state.isPlaying ? viridianPressureAt(elapsed) : .65;
+      const signal = Math.min(1, Math.max(0, energy));
+      viridianEnergy += (signal - viridianEnergy) * (1 - Math.exp(-deltaSeconds * 9));
+      viridianTime += deltaSeconds * state.speed * state.bpm / 172 * (1.08 + pressure * .6 + viridianEnergy * .67);
+      const time = viridianTime;
+      const tau = Math.PI * 2;
+      const widthRadius = width * (.47 + viridianEnergy * .045);
+      const heightRadius = height * (.45 + viridianEnergy * .035);
+      ctx.shadowBlur = 0;
+      ctx.lineCap = 'round';
+
+      for (let stream = 0; stream < streamCount; stream++) {
+        const phase = stream * 2.399963;
+        const direction = stream % 2 ? 1 : -1;
+        const turns = stream % 3 ? 3 : 1;
+        const rotation = phase + direction * time * (.26 + stream * .037);
+        const driftX = .11 * Math.sin(time * .66 + phase);
+        const driftY = .09 * Math.cos(time * .57 - phase) - .12;
+        const pointOnStream = position => {
+          const angle = position * tau;
+          const ripple = .16 * Math.sin(angle * 5 - time * 1.32 + phase);
+          return {
+            x: widthRadius * (Math.cos(angle * 2 + rotation + ripple) * (.68 + .19 * Math.cos(angle * 3 - phase)) + driftX),
+            y: heightRadius * (Math.sin(angle * turns - rotation + ripple) * (.65 + .19 * Math.sin(angle * 2 + phase)) + driftY)
+          };
+        };
+
+        const streamColor = colors[stream % colors.length];
+        ctx.beginPath();
+        for (let segment = 0; segment <= segmentCount; segment++) {
+          const point = pointOnStream(segment / segmentCount);
+          if (segment === 0) ctx.moveTo(point.x, point.y); else ctx.lineTo(point.x, point.y);
+        }
+        ctx.strokeStyle = streamColor;
+        ctx.globalAlpha = .10 + pressure * .08 + viridianEnergy * .07;
+        ctx.lineWidth = .75 + pressure * .45;
+        ctx.stroke();
+
+        for (let shard = 0; shard < shardCount; shard++) {
+          const position = (time * (.24 + stream * .041) * direction + shard / shardCount + phase) % 1;
+          const head = pointOnStream(position);
+          const tail = pointOnStream(position - direction * (.024 + pressure * .012));
+          const flank = pointOnStream(position - direction * .005);
+          const dx = head.x - flank.x;
+          const dy = head.y - flank.y;
+          const length = Math.max(.1, Math.hypot(dx, dy));
+          const chime = state.isPlaying ? Math.pow(.5 + .5 * Math.cos(tau * (tick - shard * .32 - stream * .19)), 4) : 0;
+          const flash = .45 + chime * .48 + viridianEnergy * .22;
+          const wing = (1.5 + pressure * 1.8 + chime * 2.6) / length;
+          const color = shard % 3 === 0 ? colors[(stream + 1) % colors.length] : streamColor;
+
+          // Each spark carries a soft colored tail and a sharp refracting head.
+          ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.lineTo(flank.x, flank.y); ctx.lineTo(head.x, head.y);
+          ctx.strokeStyle = color;
+          ctx.globalAlpha = .095 + flash * .21;
+          ctx.lineWidth = 2.6 + chime * 2.4 + viridianEnergy * 1.2;
+          ctx.stroke();
+          ctx.globalAlpha = .27 + flash * .45;
+          ctx.lineWidth = .7 + pressure * .55;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(head.x + dx * .32, head.y + dy * .32);
+          ctx.lineTo(flank.x - dy * wing, flank.y + dx * wing);
+          ctx.lineTo(tail.x, tail.y);
+          ctx.lineTo(flank.x + dy * wing, flank.y - dx * wing);
+          ctx.closePath();
+          ctx.fillStyle = chime > .54 ? colors[(stream + shard + 1) % colors.length] : color;
+          ctx.globalAlpha = .26 + flash * .54;
+          ctx.fill();
+        }
+      }
+    }
+
+    function drawEvolutionaryShader(mode, cx, cy, energy, deltaSeconds) {
       ctx.save();
       ctx.translate(cx, cy);
       ctx.globalCompositeOperation = 'screen';
@@ -2963,6 +3298,8 @@
         drawMetamorphicCrystals(energy);
       } else if (mode === 'VIRIDION') {
         drawViridionCanopy(energy);
+      } else if (mode === 'VIRIDIAN') {
+        drawViridianStreams(energy, deltaSeconds);
       } else if (mode === 'HYPERASTRA') {
         for (let scale = 0; scale < 6; scale++) {
           const radius = 28 * Math.pow(1.55, scale) * (1 + energy * .08);
@@ -3022,7 +3359,7 @@
         return;
       }
 
-      const drewBiodynamic = state.biodynamicShader && drawEvolutionaryShader(state.amplifierMode, cx, cy, audioEnergy);
+      const drewBiodynamic = state.biodynamicShader && drawEvolutionaryShader(state.amplifierMode, cx, cy, audioEnergy, deltaSeconds);
 
       if (!drewBiodynamic && state.geometry === 'COSMIC_TUNNEL') {
         const rings = 18;

@@ -11,9 +11,9 @@ const html = process.env.NOOAURIA_TEST_REF
   : fs.readFileSync(path.join(root, 'app/src/main/assets/web/index.html'), 'utf8');
 const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
 const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
-const pitchedProductionVoices = ['playProductionVoice', 'playPhaseweaveThread', 'playMetamorphicLiquidTone', 'playViridionWave'];
+const pitchedProductionVoices = ['playProductionVoice', 'playPhaseweaveThread', 'playMetamorphicLiquidTone', 'playViridionWave', 'playViridianChime', 'playViridianSub'];
 
-function habitat({ scoreOnly = false, trackAutomation = false } = {}) {
+function habitat({ scoreOnly = false, trackAutomation = false, random } = {}) {
   const contexts = [], intervals = new Map(), elements = new Map(), groups = new Map(), errors = [];
   let nextTimer = 1;
   class Events {
@@ -40,14 +40,17 @@ function habitat({ scoreOnly = false, trackAutomation = false } = {}) {
   class Node extends Events {
     constructor(context, source = false) {
       super(); this.context = context; this.connections = []; this.source = source;
-      for (const p of ['gain','frequency','detune','Q','pan','delayTime','threshold','knee','ratio','attack','release']) this[p] = new Param();
+      for (const p of ['gain','frequency','detune','Q','pan','delayTime','threshold','knee','ratio','attack','release','playbackRate']) this[p] = new Param();
       context.nodes.push(this);
     }
     connect(node) { this.connections.push(node); }
     disconnect() { this.connections = []; }
     start(at = this.context.currentTime) { this.started = true; this.startAt = at; this.context.starts++; }
     stop(at = this.context.currentTime) { if (this.scheduledStopAt === undefined) this.scheduledStopAt = at; this.stopAt = at; }
-    setPeriodicWave(wave) { assert.equal(wave.context, this.context, 'A cached waveform must belong to the current context'); }
+    setPeriodicWave(wave) {
+      assert.equal(wave.context, this.context, 'A cached waveform must belong to the current context');
+      this.wave = wave;
+    }
     getByteFrequencyData(data) { data.fill(24); }
     finish() { if (!this.ended) { this.ended = true; this.emit('ended'); if (this.onended) this.onended(); } }
   }
@@ -66,7 +69,10 @@ function habitat({ scoreOnly = false, trackAutomation = false } = {}) {
     createDelay() { return new Node(this); }
     createDynamicsCompressor() { return new Node(this); }
     createAnalyser() { const n = new Node(this); n.frequencyBinCount = 64; return n; }
-    createBuffer(channels, size) { const data = Array.from({length:channels}, () => new Float32Array(size)); return { length:size, getChannelData: channel => data[channel] }; }
+    createBuffer(channels, size, sampleRate) {
+      const data = Array.from({length:channels}, () => new Float32Array(size));
+      return { length:size, duration:size / sampleRate, getChannelData: channel => data[channel] };
+    }
     createPeriodicWave() { return { context: this }; }
     change(state) { this.state = state; this.emit('statechange'); }
     transition(kind) {
@@ -118,24 +124,26 @@ function habitat({ scoreOnly = false, trackAutomation = false } = {}) {
     requestAnimationFrame: () => {}, console: { log() {}, warn: (...a) => errors.push(a), error: (...a) => errors.push(a) },
     setInterval: fn => { const id = nextTimer++; intervals.set(id, fn); return id; },
     clearInterval: id => intervals.delete(id), setTimeout: () => nextTimer++, clearTimeout() {} };
+  if (random) sandbox.Math = Object.assign(Object.create(Math), { random });
   vm.createContext(sandbox);
   vm.runInContext(script + `\nthis.inspectAudio = () => ({ context: audioCtx, step: stepIndex, playing: state.isPlaying, voiceCount: typeof activeVoices === 'undefined' ? activeVoiceCount : activeVoices.size, wave: crystalLeadWave, master: masterGain });`, sandbox);
   vm.runInContext(`
     this.inspectArrangement = () => ({ elapsed: arrangementTime(), ...arrangementAt(arrangementTime()), bpm: state.bpm });
     this.inspectTrack = () => generatedTrack;
-    this.inspectScoreGraph = () => ({ gate: typeof scoreGate === 'undefined' ? null : scoreGate, echo: crystalEcho, delay: delayNode,
+    this.inspectScoreGraph = () => ({ gate: typeof scoreGate === 'undefined' ? null : scoreGate, echo: crystalEcho, delay: delayNode, delayReturn: delayReturnGain,
       cognitive: typeof cognitiveOutput === 'undefined' ? null : cognitiveOutput });
     this.inspectAtmosphere = () => ({ carrier:binauralGain?.gain.value, beacon:solfeggioGain?.gain.value });
     this.scoreEvents = [];
   `, sandbox);
   if (scoreOnly) vm.runInContext(`
-    for (const name of ['playKick','playSnare','playHiHat','playGhostSnare','playBass','playMysticalSub','playSynthLead','playSurgeSpark',...${JSON.stringify(pitchedProductionVoices)},'playCyberSample','playSoundSlab','playExursivePercussion','playLensVoice']) {
+    for (const name of ['playKick','playSnare','playHiHat','playGhostSnare','playBass','playMysticalSub','playSynthLead','playSurgeSpark',...${JSON.stringify(pitchedProductionVoices)},'playCyberSample','playSoundSlab','playExursivePercussion','playLensVoice','playViridianBeat']) {
       const record = (...args) => scoreEvents.push({ instrument:name, section:generatedTrack?.section, step:stepIndex, time:args[0], args:args.slice(1) });
       eval(name + ' = record');
     }
   `, sandbox);
   return { contexts, intervals, groups, element, document, window, errors, inspect: sandbox.inspectAudio,
     atmosphere: sandbox.inspectAtmosphere, track: sandbox.inspectTrack, scoreGraph: sandbox.inspectScoreGraph, arrangement: sandbox.inspectArrangement, scoreEvents: sandbox.scoreEvents, spark: sandbox.playSurgeSpark, trinary: sandbox.playTrinaryChime, binaryBurst: sandbox.playBinaryBurst,
+    viridianChime: sandbox.playViridianChime,
     click: (kind, name) => element(`${kind}:${name}`).click(),
     advance(seconds) { const ctx = sandbox.inspectAudio().context; ctx.advance(seconds); for (const fn of [...intervals.values()]) fn(); } };
 }
@@ -196,7 +204,8 @@ test('Surge spark voices are bounded, sharply gated and released on rest', async
 test('every biodynamic develops for 42 audio seconds without a short arrangement loop', async () => {
   const h = habitat({ scoreOnly:true });
   const harmonyPaths = new Set();
-  for (const mode of h.groups.get('[data-amplifier]')) {
+  const modes = h.groups.get('[data-amplifier]');
+  for (const mode of modes) {
     h.scoreEvents.length = 0;
     mode.click(); await settle();
     const first = h.arrangement();
@@ -224,7 +233,7 @@ test('every biodynamic develops for 42 audio seconds without a short arrangement
     assert.equal(h.inspect().context.state, 'running');
     assert.equal(h.intervals.size, 1);
   }
-  assert.equal(harmonyPaths.size, 14, 'Every biodynamic needs its own harmonic journey');
+  assert.equal(harmonyPaths.size, modes.length - 1, 'Only Hyperfocus Lens and Rtadaoluan share a harmonic journey');
   assert.equal(h.errors.length, 0);
 });
 
@@ -256,7 +265,7 @@ test('42-second audio clock survives rest, tempo changes and context reconstruct
   assert.equal(h.errors.length, 0);
 });
 
-test('all fifteen audio graphs remain playable across a full arrangement and its boundary', async () => {
+test('all audio graphs remain playable across a full arrangement and its boundary', async () => {
   for (const spectrum of ['LIQUID', 'CRYSTAL']) {
     const h = habitat(); h.click('spectrum', spectrum);
     for (const mode of h.groups.get('[data-amplifier]')) {
@@ -537,7 +546,7 @@ test('hyperdynamic interval controls transitions independently of tempo', async 
 test('production grooves have distinct kick patterns and a composer emergence has one bass lane', async () => {
   const h = habitat({ scoreOnly:true });
   const signatures = new Set();
-  for (const mode of ['EXURSIVE_FLOW','HYPERFOCUS_LENS','RTADAOLUAN','DIVERGENCE_ENGINE','PHASEWEAVE','AETHERFLUX','METAMORPHIC_PULSE','VIRIDION','HYPERASTRA','PRISM_BREAKS','VELVET_CIRCUIT','AXIOM_BLOOM']) {
+  for (const mode of ['EXURSIVE_FLOW','HYPERFOCUS_LENS','RTADAOLUAN','DIVERGENCE_ENGINE','PHASEWEAVE','AETHERFLUX','METAMORPHIC_PULSE','VIRIDION','VIRIDIAN','HYPERASTRA','PRISM_BREAKS','VELVET_CIRCUIT','AXIOM_BLOOM']) {
     h.scoreEvents.length = 0;
     h.click('amplifier',mode); await settle();
     for (let i=0;i<15;i++) h.advance(15 / h.arrangement().bpm);
@@ -674,6 +683,124 @@ test('Viridion layers Surge spark chimes and their stereo replies over slow fore
     assert.ok(waves().some(e => e.section === section && e.step === 0));
     assert.ok(chimes().some(e => e.section === section && e.step === 1));
   }
+  assert.equal(h.errors.length, 0);
+});
+
+test('Viridian builds bass motion while chimes and dry beats vary across passes and in Chaosflux', async () => {
+  let seed = 0x892751ca;
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const h = habitat({ scoreOnly:true, random });
+  h.click('amplifier', 'VIRIDIAN'); await settle();
+  assert.equal(h.element('amplifier-title').textContent, 'Viridian');
+  assert.equal(h.arrangement().bpm, 172);
+  const sixteenth = 15 / h.arrangement().bpm;
+  const ticksPerPass = Math.ceil(42 / sixteenth);
+  for (let i = 0; i < ticksPerPass * 2 - 1; i++) h.advance(sixteenth);
+  const chimes = h.scoreEvents.filter(e => e.instrument === 'playViridianChime');
+  const strikes = chimes.filter(e => e.args[4] === 'strike' || e.args[4] === 'trill');
+  const fingerprint = start => {
+    const counts = Array(ticksPerPass).fill(0);
+    for (const e of strikes) if (e.step >= start && e.step < start + ticksPerPass) counts[e.step - start]++;
+    return counts;
+  };
+  const first = fingerprint(0);
+  const next = fingerprint(ticksPerPass);
+  assert.ok(first.filter(Boolean).length > ticksPerPass * .35 && first.filter(Boolean).length < ticksPerPass * .85);
+  assert.ok(new Set(first).size >= 5 && first.some((n, i) => !n && first[i + 1] === 0));
+  assert.ok(first.filter((n, i) => n !== next[i]).length > ticksPerPass * .35, 'The next pass has different rhythms');
+  assert.ok(new Set(chimes.map(e => Math.round(e.args[0]))).size >= 30);
+  assert.ok(chimes.some(e => e.args[3] > .75) && chimes.some(e => e.args[3] < -.75));
+  const trillStep = chimes.find(e => e.args[4] === 'trill').step;
+  const trill = chimes.filter(e => e.step === trillStep && e.args[4] === 'trill');
+  assert.equal(new Set(trill.map(e => e.args[0])).size, trill.length);
+  assert.ok(trill[1].time > trill[0].time);
+  const avalanche = chimes.filter(e => e.step === 0 && e.args[4] === 'cascade');
+  assert.ok(avalanche.length >= 5 && avalanche.length <= 8);
+  assert.ok(avalanche.every((e, i) => i === 0 || (e.args[0] < avalanche[i - 1].args[0] && e.time > avalanche[i - 1].time)));
+  const sub = h.scoreEvents.filter(e => e.instrument === 'playViridianSub');
+  assert.ok(sub[0].step === 0 && sub.every(e => e.args[0] >= 40 && e.args[0] < 81));
+  const earlyBass = sub.filter(e => e.step < 90);
+  const lateBass = sub.filter(e => e.step >= ticksPerPass - 90 && e.step < ticksPerPass);
+  const meanLevel = notes => notes.reduce((sum, e) => sum + e.args[2], 0) / notes.length;
+  assert.ok(lateBass.length > earlyBass.length * 1.5, 'The rainforest pulse drives faster as the score opens up');
+  assert.ok(meanLevel(lateBass) > meanLevel(earlyBass) * 1.05);
+  const answer = chimes.filter(e => e.step === 1 && e.args[4] === 'answer');
+  assert.ok(answer.length >= 2 && answer.length <= 4);
+  assert.equal(new Set(answer.map(e => e.args[0])).size, answer.length);
+  assert.ok(chimes.some(e => e.args[4] === 'glint'));
+  assert.ok(chimes.every(e => Number.isFinite(e.args[0]) && e.args[1] <= .032));
+  const beats = h.scoreEvents.filter(e => e.instrument === 'playViridianBeat');
+  assert.equal(beats[0].step, 0);
+  assert.ok(beats.some(e => e.args[0] < 85) && beats.some(e => e.args[0] > 210));
+  assert.ok(beats.every(e => e.args[1] <= .1671));
+  assert.ok(new Set(beats.slice(1).map((e, i) => e.step - beats[i].step)).size > 5);
+  const beatSteps = start => new Set(beats.filter(e => e.step >= start && e.step < start + ticksPerPass).map(e => e.step - start));
+  const openingBeats = beatSteps(0);
+  const nextBeats = beatSteps(ticksPerPass);
+  assert.ok([...nextBeats].filter(step => !openingBeats.has(step)).length > 50);
+  assert.ok(chimes.some(e => e.args[4] === 'chord'));
+  assert.ok(h.scoreEvents.every(e => ['playViridianChime', 'playViridianSub', 'playViridianBeat'].includes(e.instrument)));
+
+  h.scoreEvents.length = 0;
+  h.click('amplifier', 'VIRIDIAN'); await settle();
+  for (let i = 0; i < 95; i++) h.advance(sixteenth);
+  const replay = Array(96).fill(0);
+  for (const e of h.scoreEvents.filter(e => e.instrument === 'playViridianChime' && ['strike', 'trill'].includes(e.args[4]))) replay[e.step]++;
+  assert.ok(replay.filter((n, i) => n !== first[i]).length > 25, 'Reselecting Viridian gives it a fresh score');
+
+  const forestModes = ['VIRIDION', 'VIRIDIAN'];
+  for (const input of h.groups.get('[data-track-mode]')) input.checked = forestModes.includes(input.dataset.trackMode);
+  h.element('track-interval').value = '.5';
+  h.scoreEvents.length = 0;
+  h.element('generate-track').click(); await settle();
+  for (let tick = 0; tick < 45; tick++) h.advance(.02);
+  const sections = h.track().sections.slice(0, 2);
+  assert.deepEqual(new Set(Array.from(sections, section => section.mode)), new Set(forestModes));
+  for (const [index, section] of sections.entries()) {
+    const score = h.scoreEvents.filter(e => e.section === index);
+    assert.equal(score.some(e => e.instrument === 'playViridianChime' && e.step === 0), section.mode === 'VIRIDIAN');
+    assert.equal(score.some(e => e.instrument === 'playViridianBeat' && e.step === 0), section.mode === 'VIRIDIAN');
+    assert.equal(score.some(e => e.instrument === 'playViridianSub' && e.step === 0), section.mode === 'VIRIDIAN');
+    assert.equal(score.some(e => e.instrument === 'playViridionWave' && e.step === 0), section.mode === 'VIRIDION');
+  }
+  assert.equal(h.errors.length, 0);
+});
+
+test('Viridian shares the Hyperflux Crystal waveform and cuts off dry in Liquid', async () => {
+  const h = habitat({ trackAutomation:true });
+  h.click('spectrum', 'CRYSTAL');
+  h.click('amplifier', 'NOETIC_HYPERFLUX'); await settle();
+  const reference = h.inspect().wave;
+  assert.ok(reference);
+  h.click('spectrum', 'LIQUID');
+  assert.equal(h.scoreGraph().delayReturn.gain.value, 1);
+  const context = h.inspect().context;
+  const beforeViridian = context.nodes.length;
+  h.click('amplifier', 'VIRIDIAN'); await settle();
+  assert.equal(h.scoreGraph().delayReturn.gain.value, 0);
+  assert.equal(h.scoreGraph().cognitive.gain.value, 0);
+  const before = context.nodes.length;
+  const onset = context.currentTime + .02;
+  h.viridianChime(onset, 1850, .15, .6, -.7);
+  const [oscillator, envelope, stereo] = context.nodes.slice(before);
+  assert.equal(oscillator.wave, reference);
+  assert.deepEqual(oscillator.frequency.automation.map(point => point.value), [1850]);
+  const [silent, attack, sustain, release] = envelope.gain.automation;
+  assert.equal(silent.value, 0);
+  assert.ok(attack.time - onset <= .000601 && attack.value === sustain.value);
+  assert.ok(release.time - onset <= .032001 && release.value === 0);
+  assert.equal(release.time, oscillator.scheduledStopAt);
+  assert.equal(stereo.connections.length, 1);
+  assert.notEqual(stereo.connections[0], h.scoreGraph().echo);
+  const tick = 15 / h.arrangement().bpm;
+  for (let i = 0; i < Math.ceil(42 / tick); i++) h.advance(tick);
+  assert.ok(context.nodes.slice(beforeViridian).every(n => !n.buffer), 'Viridian starts only oscillator voices');
+  h.click('amplifier', 'VIRIDION'); await settle();
+  assert.equal(h.scoreGraph().delayReturn.gain.value, 1);
+  assert.equal(h.scoreGraph().cognitive.gain.value, 1);
   assert.equal(h.errors.length, 0);
 });
 
