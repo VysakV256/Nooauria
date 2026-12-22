@@ -33,10 +33,10 @@
       color:#d2e5d9; text-shadow:0 1px 3px #07100c;
     }
     .dock-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; margin-bottom:14px; }
-    .dock-actions { display:flex; align-items:center; gap:12px; }
-    #hyperforest-link { padding:10px 12px; color:#b8f35a; background:rgba(184,243,90,.08); border:1px solid rgba(184,243,90,.42); border-radius:16px 7px 16px 7px; font:700 11px/1 sans-serif; text-decoration:none; white-space:nowrap; }
-    #hyperforest-link:hover { background:#b8f35a; color:#07100c; }
-    #hyperforest-link:focus-visible { outline:2px solid #f3d58b; outline-offset:3px; }
+    .dock-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; }
+    #hyperforest-link, #spotify-link { padding:10px 12px; color:#b8f35a; background:rgba(184,243,90,.08); border:1px solid rgba(184,243,90,.42); border-radius:16px 7px 16px 7px; font:700 11px/1 sans-serif; text-decoration:none; white-space:nowrap; }
+    #hyperforest-link:hover, #spotify-link:hover { background:#b8f35a; color:#07100c; }
+    #hyperforest-link:focus-visible, #spotify-link:focus-visible { outline:2px solid #f3d58b; outline-offset:3px; }
     .eyebrow { color:#67e8c2; font-size:10px; letter-spacing:.17em; text-transform:uppercase; }
     .pulse { font-size:11px; }
     .controls { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:14px; align-items:center; }
@@ -131,6 +131,7 @@
       <div class="dock-actions">
         <span class="pulse" id="pulse-readout">128 BPM · dormant</span>
         <a id="hyperforest-link" href="./hyperforest/">Hyperforest</a>
+        <a id="spotify-link" href="./spotify/">Spotify · Audio Lab</a>
       </div>
     </div>
     <div class="amplifier-meta">
@@ -547,7 +548,10 @@
       const gesture = event && (event.type === 'click' || event.type === 'touchstart');
       if (state.isPlaying) startSequencer(gesture);
     }
-    if (window.location?.protocol === 'file:') document.getElementById('hyperforest-link').hidden = true;
+    if (window.location?.protocol === 'file:') {
+      document.getElementById('hyperforest-link').hidden = true;
+      document.getElementById('spotify-link').hidden = true;
+    }
     document.addEventListener('click', recoverPlayback);
     document.addEventListener('touchstart', recoverPlayback, { passive: true });
     document.addEventListener('visibilitychange', () => {

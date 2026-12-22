@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07100c">
+<title>Nooauria | Auditory Expanse</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="../"><span class="mark" aria-hidden="true"></span><span>NOOAURIA<small>Living audio habitat</small></span></a>
+  <nav aria-label="Applets"><a href="../">Habitat</a><a href="../hyperforest/">Hyperforest</a><span aria-current="page">Auditory Expanse</span></nav>
+</header>
+<main>
+  <section class="mast">
+    <div><p class="kicker">Auditory Expanse</p><h1>Music for the<br>unfolding mind.</h1><p class="subtitle">Explore playlists. Transform your own audio into evolving soundscapes.</p></div>
+    <div class="orbit" aria-hidden="true"><div></div><div></div><div></div><div></div><span></span></div>
+  </section>
+  <div class="modes" role="group" aria-label="Audio environment">
+    <button id="spotify-mode" aria-pressed="true">Spotify discovery</button><button id="lab-mode" aria-pressed="false">Psychoacoustic lab</button>
+  </div>
+  <section id="spotify-panel" class="layout">
+    <div class="stack">
+      <article class="panel player">
+        <div class="panel-head"><div><p class="kicker">Spotify</p><h2>Playlist player</h2></div><span class="pill">Official embed</span></div>
+        <form id="embed-form"><label for="playlist-url">Spotify playlist, album or track link</label><div class="input-row"><input id="playlist-url" placeholder="https://open.spotify.com/playlist/…" required><button type="submit" class="primary">Load</button></div></form>
+        <div id="embed-slot" class="empty"><span class="disc" aria-hidden="true"></span><p>Choose a playlist or paste a Spotify link.</p></div>
+        <div class="footer-row"><a id="open-spotify" hidden target="_blank" rel="noopener noreferrer">Open on Spotify</a><button id="unload-spotify" class="quiet" type="button" hidden>Stop &amp; unload</button></div>
+        <p class="muted">Playback is provided by Spotify. Audio effects apply only to independent audio in the lab.</p>
+      </article>
+      <article class="panel">
+        <div class="panel-head"><div><p class="kicker">Your collection</p><h2>Session bookmarks</h2></div><button id="save-link" class="quiet" disabled>Save current</button></div>
+        <div id="saved-list" class="results"><p class="muted">No saved links yet.</p></div>
+      </article>
+      <details class="panel auth" id="auth">
+        <summary>Connect Spotify for live search and your playlists <span id="auth-indicator">Not connected</span></summary>
+        <p>Register a Spotify developer app and add this exact redirect URI to its settings:</p>
+        <code id="redirect-uri"></code>
+        <label for="client-id">Spotify Client ID (public identifier, never a client secret)</label>
+        <div class="input-row"><input id="client-id" autocomplete="off" placeholder="Your Spotify app client ID"><button id="connect" class="primary">Connect</button></div>
+        <div class="footer-row"><a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">Developer dashboard</a><button id="disconnect" class="quiet" hidden>Disconnect</button></div>
+        <p id="auth-status" class="muted" role="status">No setup is required for embeddings or search links.</p>
+      </details>
+    </div>
+    <article class="panel chat">
+      <div class="panel-head"><div><p class="kicker">Playlist concierge</p><h2>Find your frequency</h2></div><button id="clear-chat" class="quiet">Clear</button></div>
+      <div id="messages" class="message-list" role="log" aria-live="polite" aria-label="Playlist chat"></div>
+      <div class="suggestions" aria-label="Playlist prompts"><button data-prompt="Find deep focus electronic playlists">Deep focus</button><button data-prompt="Find atmospheric ambient playlists">Ambient</button><button data-prompt="Find cyberpunk industrial playlists">Cyberpunk</button><button data-prompt="Find glitch IDM playlists">Glitch / IDM</button><button data-prompt="Show my playlists">My playlists</button></div>
+      <form id="chat-form"><label for="chat-input" class="sr-only">Describe the playlist you're looking for</label><div class="input-row"><input id="chat-input" placeholder="Find me some…" maxlength="240" required><button type="submit" class="primary" id="send">Send</button></div></form>
+      <p class="muted">Search-based assistant · live catalog results when connected, Spotify search links otherwise.</p>
+    </article>
+  </section>
+  <section id="lab-panel" hidden>
+    <div class="lab-grid">
+      <article class="panel">
+        <div class="panel-head"><div><p class="kicker">Signal source</p><h2>Independent audio</h2></div><span class="pill" id="audio-state">Idle</span></div>
+        <p class="muted">Use audio you have permission to modify. The original demo is synthesized locally.</p>
+        <div class="source-buttons"><button id="demo" class="primary">Load original demo</button><label for="audio-file" class="upload">Choose audio file</label><input id="audio-file" type="file" accept="audio/*" class="sr-only" aria-label="Choose audio file"></div>
+        <div class="source-title" id="source-title">No signal loaded</div>
+        <canvas id="scope" width="720" height="180" aria-label="Live waveform of independent audio"></canvas>
+        <div class="transport"><button id="play" class="primary" disabled>Play</button><button id="stop" class="quiet" disabled>Stop</button><label><input type="checkbox" id="loop" checked> Loop</label><span id="time">0:00 / 0:00</span></div>
+        <progress id="progress" max="1" value="0" aria-label="Audio progress"></progress>
+        <p id="audio-status" class="muted" role="status">Load a demo or file to begin. Start with quiet listening levels.</p>
+      </article>
+      <article class="panel effects">
+        <div class="panel-head"><div><p class="kicker">Psychoacoustic hacking</p><h2>Signal mutation rack</h2></div><button id="reset" class="quiet">Reset</button></div>
+        <div class="presets"><button data-preset="clean">Clean</button><button data-preset="glitch">Glitch swarm</button><button data-preset="space">Spatial field</button><button data-preset="pulse">Pulse weave</button></div>
+        <div id="knobs"></div>
+        <div class="footer-row"><label><input type="checkbox" id="bypass"> Bypass effects</label><span class="muted">Output gain + compressor</span></div>
+        <p class="muted">Musical experiments in perception, not medical treatments. Reduce volume or stop if uncomfortable.</p>
+      </article>
+    </div>
+  </section>
+</main>
+<footer><span>Nooauria · Hyperacoustic force amplifiers</span><span>Creative listening environments</span></footer>
+</body>
+</html>
